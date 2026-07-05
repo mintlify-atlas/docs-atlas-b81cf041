@@ -1,0 +1,142 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Fraxel",
+  "projectDescription": "A JSX-powered 2D game engine for the browser with fine-grained reactivity, no React dependency, and a full-featured node system for building games with TypeScript.",
+  "theme": "luma",
+  "primaryColor": "#040404",
+  "lightColor": null,
+  "darkColor": "#040404",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Core Systems",
+            "pages": [
+              "guide/nodes",
+              "guide/hooks",
+              "guide/reactivity"
+            ]
+          },
+          {
+            "group": "Game Features",
+            "pages": [
+              "guide/animation",
+              "guide/physics",
+              "guide/audio",
+              "guide/camera",
+              "guide/input",
+              "guide/scripts"
+            ]
+          },
+          {
+            "group": "Assets & Rendering",
+            "pages": [
+              "guide/assets",
+              "guide/filters"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Hooks",
+            "pages": [
+              "api/hooks-core",
+              "api/hooks-derived"
+            ]
+          },
+          {
+            "group": "Nodes",
+            "pages": [
+              "api/nodes-2d",
+              "api/nodes-utility"
+            ]
+          },
+          {
+            "group": "Modules",
+            "pages": [
+              "api/animation-tweening",
+              "api/collision",
+              "api/assets",
+              "api/math"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "JSX without React — custom runtime targeting the HTML5 Canvas API",
+    "Fine-grained reactivity via useSignal and useComputed with no Virtual DOM",
+    "Auto-computed JSX props — pass signals or inline functions directly to attributes",
+    "Full collision system with rectangle/circle shapes, spatial hash broadphase, and raycasting",
+    "Physics simulation — gravity, rigid bodies, forces, impulses, and collision response",
+    "Camera system with zoom, scrolling, and target following",
+    "Audio playback via AudioContext with loadSound() and <audio-player>",
+    "Sprite sheet animation with AnimationPlayer and tweening/easing utilities",
+    "Batch asset loading with progress tracking via loadBatch()",
+    "Sprite filters — brightness, grayscale, modulate, contrast, opacity via canvas filter API",
+    "TypeScript-first with strict type safety and verbatimModuleSyntax support"
+  ],
+  "publicApiSurface": [
+    "createGame(jsx, rootElement)",
+    "useSignal(initial)",
+    "useComputed(fn)",
+    "useEffect(fn)",
+    "useNode(type)",
+    "useEvent(node, event, callback)",
+    "useMount(fn)",
+    "useSpawn(node)",
+    "useGame()",
+    "useChild(path, type)",
+    "useScript(ref)",
+    "useTrigger(trigger, callback)",
+    "createContext(default) / useContext(context)",
+    "useRef(value)",
+    "createTrigger<T>()",
+    "useCondition(node, on, off)",
+    "useMatch(signal, record)",
+    "useWhen(signal, trueVal, falseVal)",
+    "useClickable(ref?)",
+    "useTimer(ref?)",
+    "useRayCast(ref?)",
+    "useCollider(ref?)",
+    "useAnimation(ref?)",
+    "useAudio(ref?)",
+    "usePartialNode(ref, type)",
+    "loadTexture(url)",
+    "loadSound(url)",
+    "loadBatch(loaders, options?)",
+    "loadBatchAsset(type, urls, options?)",
+    "unloadTexture(id)",
+    "unloadSound(id)",
+    "tween(options)",
+    "tweenValue(options)",
+    "sequence(tweens)",
+    "parallel(tweens)",
+    "animationFromSheet(sprite, textureId, options)",
+    "keyframesFromSheet(sprite, textureId, columns, rows, range?)",
+    "kfFromProp(sprite, prop, value)",
+    "multiKF(keyframes)",
+    "shapes.rectangle(w, h)",
+    "shapes.circle(r)",
+    "PhysicsSystem.gravity",
+    "Vector2",
+    "getAudioContext()",
+    "FraxelScript",
+    "<Game>, <Scene>, <List>, <Fragment>",
+    "<transform>, <sprite>, <collider>, <rigid-body>, <camera>, <text>, <rectangle>, <timer>, <animation-player>, <audio-player>, <clickable>, <ray-cast>, <group>"
+  ]
+}

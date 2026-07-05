@@ -1,0 +1,123 @@
+---
+title: "Fraxel: JSX Game Engine Without React"
+sidebarTitle: "Introduction"
+description: "Fraxel is a TypeScript-first 2D game engine for the browser. Build games with JSX, fine-grained reactivity, and no React dependency."
+---
+
+Fraxel is a lightning-fast JSX runtime for building 2D games that run entirely in the browser. It solves a specific problem: frontend developers already know JSX, hooks, and component composition — but React was never designed for 60 FPS canvas rendering. Fraxel gives you the familiar declarative syntax and reactivity model you know, wired directly to the HTML5 Canvas API with a custom runtime that has zero React dependency, no Virtual DOM, and no DOM overhead. The result is a game engine that feels like writing a React app but performs like a native canvas renderer.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="JSX Without React" icon="code">
+    Build scene graphs natively with `<transform>`, `<sprite>`, `<collider>`, and more. The custom `jsxImportSource` wires JSX elements directly to engine node constructors — no React, no ReactDOM, no bundle bloat.
+  </Card>
+  <Card title="Fine-Grained Reactivity" icon="bolt">
+    `useSignal` provides isolated state management that updates the canvas at 60 FPS without Virtual DOM diffing. Only the specific canvas property that depends on a changed signal is re-evaluated.
+  </Card>
+  <Card title="Auto-Computed Props" icon="function">
+    Pass a signal getter or any inline arrow function directly to a JSX attribute. Fraxel automatically tracks dependencies and re-evaluates the prop whenever its signals change.
+  </Card>
+  <Card title="Collision System" icon="circle-dot">
+    Built-in rectangle and circle collision shapes with a spatial hash broadphase for performance. Full Raycast support for line-of-sight, projectiles, and proximity queries.
+  </Card>
+  <Card title="Physics Simulation" icon="arrow-down">
+    Gravity, rigid bodies, forces, impulses, and collision response — all built in. Attach a `<rigid-body>` to any collider to opt into physics simulation.
+  </Card>
+  <Card title="Camera System" icon="camera">
+    Viewport control with zoom, smooth scrolling, and target-following. Attach the `<camera>` node to any scene and it takes over the coordinate system automatically.
+  </Card>
+  <Card title="Audio Playback" icon="volume-high">
+    Load sounds with `loadSound` and play them through the `<audio-player>` node. Fully reactive — trigger playback from any signal change or event handler.
+  </Card>
+  <Card title="Tweening & Easing" icon="chart-line">
+    Interpolate any property with 12 easing functions. Compose tweens in sequence or in parallel using the `tween` API from `fraxel/animation`.
+  </Card>
+  <Card title="Asset Pipeline" icon="layer-group">
+    Batch-load textures, sounds, and other assets with progress tracking via `loadBatch`. Assets are identified by `symbol` IDs for zero-collision namespacing.
+  </Card>
+  <Card title="Sprite Filters" icon="paintbrush">
+    Hardware-accelerated filters applied directly to sprite nodes: brightness, grayscale, modulate, contrast, and opacity — all reactive via signal-driven props.
+  </Card>
+  <Card title="Text Rendering" icon="text-size">
+    Render styled text on the canvas with the `<text>` node. Configure font, size, color, and alignment declaratively via JSX props.
+  </Card>
+  <Card title="TypeScript-First" icon="shield-check">
+    Built from the ground up for strict type safety with `verbatimModuleSyntax`. Every node, hook, event, and prop is fully typed — including reactive prop variants.
+  </Card>
+</CardGroup>
+
+## The Developer Experience
+
+Fraxel removes the boilerplate that usually comes with canvas game development. Here is a complete reactive, interactable game entity written in under 15 lines:
+
+```tsx
+import { useSignal } from 'fraxel/hooks'
+import { PLAYER_TEX } from './assets'
+
+export function Player() {
+  const [health, setHealth] = useSignal(100)
+
+  return (
+    <sprite
+      textureId={PLAYER_TEX}
+      grayscale={() => (health() <= 0 ? 1 : 0)} // Auto-computed prop!
+      brightness={() => 0.5 + health() / 200}
+    >
+      <clickable size={[32, 32]} onClick={() => setHealth(health() - 10)} />
+    </sprite>
+  )
+}
+```
+
+- `useSignal(100)` creates a reactive signal. `health` is a getter function — call `health()` to read the value.
+- The `grayscale` and `brightness` props receive inline arrow functions. Fraxel auto-tracks the `health` signal as a dependency and re-evaluates only those two canvas properties when health changes.
+- `<clickable>` adds pointer event detection at the specified size. No DOM event listeners, no canvas hit-testing boilerplate.
+- There is no update loop to write. No `setState`, no reconciler. Just reactive state flowing directly to canvas draw calls.
+
+<Tip>
+  Signal getters are plain functions. Call `health()` to read the value inside computed props, event handlers, and `useEffect`. This means TypeScript can fully type the return value without any special syntax.
+</Tip>
+
+## Monorepo Structure
+
+Fraxel is developed as a pnpm monorepo with two packages:
+
+| Package | Description | Build Command |
+|---|---|---|
+| `packages/fraxel` | The core engine library | `pnpm engine:build` |
+| `packages/demo` | Interactive Plants vs Zombies-style demo | `pnpm demo:build` |
+
+The `demo` package is a fully featured example game that exercises every system in the engine — collision, physics, camera, audio, animation, tweening, and the asset pipeline. It is the best place to see how all the pieces fit together in a real project.
+
+### Development Commands
+
+```bash
+pnpm dev              # Run engine + demo in watch mode
+pnpm engine:build     # Compile the engine (tsc)
+pnpm demo:dev         # Serve the demo (esbuild)
+pnpm lint             # Run ESLint checks
+pnpm format           # Format code with Prettier
+```
+
+## Package Info
+
+<Note>
+  Fraxel is currently in **alpha** (`0.1.0-alpha`). The API is stabilizing but breaking changes may occur between alpha releases. Pin your version if you need stability.
+</Note>
+
+- **npm package:** `fraxel`
+- **Current version:** `0.1.0-alpha`
+- **License:** MIT
+- **TypeScript:** Built with TypeScript 5.9, requires `strict: true` and `verbatimModuleSyntax: true`
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install Fraxel, configure the JSX runtime, and build your first reactive game scene in minutes.
+  </Card>
+  <Card title="Core Concepts" icon="book-open" href="/concepts">
+    Learn how the node tree, signals, and the custom JSX runtime work together to power games at 60 FPS.
+  </Card>
+</CardGroup>

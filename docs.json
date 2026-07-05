@@ -1,72 +1,97 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mintlify Starter Kit",
+  "name": "Fraxel",
+  "theme": "luma",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#040404",
+    "light": "#3178c6",
+    "dark": "#040404"
   },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "pages": [
-      {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
+  "favicon": "https://icons.duckduckgo.com/ip3/typescriptlang.org.ico",
   "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "light": "https://media.brand.dev/efaa462a-7e44-486c-a3fb-f587e0d18823.svg",
+    "dark": "https://media.brand.dev/efaa462a-7e44-486c-a3fb-f587e0d18823.svg"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
+      "type": "github",
+      "href": "https://github.com/sanchedev/fraxel"
     }
-  },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
-    ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/sanchedev/fraxel"
     }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Core Systems",
+            "pages": [
+              "guide/nodes",
+              "guide/hooks",
+              "guide/reactivity"
+            ]
+          },
+          {
+            "group": "Game Features",
+            "pages": [
+              "guide/animation",
+              "guide/physics",
+              "guide/audio",
+              "guide/camera",
+              "guide/input",
+              "guide/scripts"
+            ]
+          },
+          {
+            "group": "Assets & Rendering",
+            "pages": [
+              "guide/assets",
+              "guide/filters"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Hooks",
+            "pages": [
+              "api/hooks-core",
+              "api/hooks-derived"
+            ]
+          },
+          {
+            "group": "Nodes",
+            "pages": [
+              "api/nodes-2d",
+              "api/nodes-utility"
+            ]
+          },
+          {
+            "group": "Modules",
+            "pages": [
+              "api/animation-tweening",
+              "api/collision",
+              "api/assets",
+              "api/math"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

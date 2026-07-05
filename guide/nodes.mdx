@@ -1,0 +1,660 @@
+---
+title: "Fraxel Node Reference: All JSX Elements Explained"
+sidebarTitle: "Nodes"
+description: "Complete reference for every Fraxel JSX node — transform, sprite, collider, rigid-body, camera, text, rectangle, timer, audio-player, animation-player, clickable, and ray-cast."
+---
+
+Every game object in Fraxel is built from **nodes** — JSX elements that map directly to engine classes. Nodes are the building blocks of the scene tree: each one owns its own lifecycle, children, events, and (for 2D nodes) a `position` in world space. You compose nodes by nesting JSX, and the engine manages their start, update, draw, and destroy phases automatically.
+
+## Node Overview
+
+| Node              | JSX Tag              | Description                                        |
+| ----------------- | -------------------- | -------------------------------------------------- |
+| `Transform`       | `<transform>`        | Positioning container for child nodes              |
+| `Group`           | `<group>`            | Logical container (no spatial positioning)         |
+| `Sprite`          | `<sprite>`           | Displays a texture with optional filters           |
+| `AnimationPlayer` | `<animation-player>` | Plays frame-based animations                       |
+| `Collider`        | `<collider>`         | Detects overlaps with other colliders              |
+| `RayCast`         | `<ray-cast>`         | Projects a ray to detect colliders                 |
+| `Clickable`       | `<clickable>`        | Detects click/hover pointer events                 |
+| `Rectangle`       | `<rectangle>`        | Renders a filled/stroked rectangle                 |
+| `Timer`           | `<timer>`            | Counts up and fires events                         |
+| `Text`            | `<text>`             | Renders text on the canvas                         |
+| `AudioPlayer`     | `<audio-player>`     | Plays audio buffers                                |
+| `Camera`          | `<camera>`           | Controls the viewport                              |
+| `RigidBody`       | `<rigid-body>`       | Adds physics simulation                            |
+
+<Note>
+  To get a typed reference to a node at runtime, pass a `PrimaryNode` enum value to `useNode()`. For example: `useNode(PrimaryNode.Sprite)`, `useNode(PrimaryNode.Collider)`, `useNode(PrimaryNode.Timer)`. The full enum is `PrimaryNode.Group | Transform | Sprite | AnimationPlayer | Collider | RayCast | Clickable | Timer | Rectangle | Text | AudioPlayer | Camera | RigidBody`.
+</Note>
+
+## Common Node Props
+
+Every node, regardless of type, accepts these shared props inherited from the base `Node` class:
+
+| Prop            | Type              | Default           | Description                                                              |
+| --------------- | ----------------- | ----------------- | ------------------------------------------------------------------------ |
+| `ref`           | `NodeReference<T>`| —                 | Attach a `useNode()` reference to access the node imperatively           |
+| `id`            | `string \| symbol`| auto symbol       | Identifier for `useChild()` path lookup. Must match `[a-zA-Z][a-zA-Z0-9-_]*` |
+| `zIndex`        | `number`          | `0`               | Draw order relative to siblings (higher = drawn later / on top)          |
+| `deltaIncrease` | `number`          | `1`               | Multiplies `delta` for this node and all its children (speed scaling)    |
+| `script`        | `FraxelScript<T>` | —                 | Attach a `FraxelScript` instance to this node                            |
+| `children`      | `Node[]`          | —                 | Child nodes (normally written as JSX children)                           |
+
+---
+
+## Nodes
+
+<AccordionGroup>
+
+<Accordion title="Transform">
+
+A `Transform` is a spatial container that positions its children in 2D space. It has no visual output itself — it simply applies a coordinate offset to everything inside it. Use `<transform>` to group related nodes or to give a logical game object a single point of control.
+
+```tsx
+import { useNode } from 'fraxel/hooks'
+import { PrimaryNode, Vector2 } from 'fraxel'
+
+function Player() {
+  const body = useNode(PrimaryNode.Transform)
+
+  return (
+    <transform ref={body} position={new Vector2(100, 200)}>
+      <sprite textureId={PLAYER_TEXTURE} />
+      <collider shape={shapes.circle(16)} group={['player']} collidesWith={['enemy']} />
+    </transform>
+  )
+}
+```
+
+**Props**
+
+| Prop       | Type                        | Default    | Description                                    |
+| ---------- | --------------------------- | ---------- | ---------------------------------------------- |
+| `position` | `VectorLike \| SignalGetter`| `[0, 0]`   | Position in world space. Accepts `[x, y]`, `Vector2`, or a signal getter |
+
+*Inherits all [common node props](#common-node-props).*
+
+</Accordion>
+
+<Accordion title="Group">
+
+A `Group` is a logical container without spatial positioning. Unlike `<transform>`, it does not apply any coordinate offset to its children — it simply groups them for organizational or lifecycle purposes.
+
+```tsx
+<group>
+  <sprite textureId={playerTexture} />
+  <sprite textureId={shadowTexture} />
+</group>
+```
+
+`<group>` is used internally by the [`<List>`](#list-component) component as an anchor for keyed reconciliation.
+
+**Props**
+
+*Inherits all [common node props](#common-node-props).* No additional props.
+
+</Accordion>
+
+<Accordion title="Sprite">
+
+The `Sprite` node draws a texture on the canvas. It supports texture atlas slicing via `margin` and `sourceSize`, display scaling via `displaySize`, axis flipping, and a rich set of CSS-compatible visual filters. All filter props are reactive.
+
+```tsx
+import { loadTexture } from 'fraxel/assets'
+import { useNode } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+const PLAYER = await loadTexture('/assets/player.png')
+
+function Player() {
+  const sprite = useNode(PrimaryNode.Sprite)
+  const [health] = useSignal(100)
+
+  return (
+    <sprite
+      ref={sprite}
+      textureId={PLAYER}
+      sourceSize={[16, 16]}
+      displaySize={[32, 32]}
+      brightness={1.2}
+      modulate={[1, 0.5, 0, 1]}
+      grayscale={() => health() <= 0 ? 1 : 0}
+    />
+  )
+}
+```
+
+**Props**
+
+| Prop          | Type                              | Default          | Description                                                   |
+| ------------- | --------------------------------- | ---------------- | ------------------------------------------------------------- |
+| `position`    | `VectorLike \| SignalGetter`      | `[0, 0]`         | Position in world/parent space                                |
+| `textureId`   | `symbol \| SignalGetter<symbol>`  | —                | Symbol returned by `loadTexture()`                            |
+| `margin`      | `VectorLike \| SignalGetter`      | `[0, 0]`         | Texture offset (for sprite sheet frames)                      |
+| `sourceSize`  | `VectorLike \| SignalGetter`      | Full texture     | Region of the texture to render                               |
+| `displaySize` | `VectorLike \| SignalGetter`      | `sourceSize`     | Rendered size of the sprite on canvas                         |
+| `flipX`       | `boolean \| SignalGetter<boolean>`| `false`          | Mirror horizontally                                           |
+| `flipY`       | `boolean \| SignalGetter<boolean>`| `false`          | Mirror vertically                                             |
+| `brightness`  | `number \| SignalGetter<number>`  | `1`              | `0` = black, `1` = base, `2` = white                         |
+| `grayscale`   | `number \| SignalGetter<number>`  | `0`              | `0` = full color, `1` = fully grayscale                       |
+| `modulate`    | `Color \| SignalGetter<Color>`    | `[1,1,1,1]`      | RGBA tint multiplier. Each channel `0`–`1`                    |
+| `contrast`    | `number \| SignalGetter<number>`  | `1`              | `0` = flat, `1` = base, `2` = double contrast                 |
+| `saturate`    | `number \| SignalGetter<number>`  | `1`              | `0` = desaturated, `1` = base, `2` = double saturation        |
+| `hueRotate`   | `number \| SignalGetter<number>`  | `0`              | Hue rotation in degrees (`0`–`360`)                           |
+| `invert`      | `number \| SignalGetter<number>`  | `0`              | `0` = normal, `1` = fully inverted                            |
+| `opacity`     | `number \| SignalGetter<number>`  | `1`              | `0` = transparent, `1` = opaque                               |
+
+</Accordion>
+
+<Accordion title="Clickable">
+
+The `Clickable` node detects pointer interactions within a defined hit area. Place it as a child of a `<sprite>` or `<transform>` to make that area interactive.
+
+```tsx
+import { useNode } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function Button() {
+  const sprite = useNode(PrimaryNode.Sprite)
+
+  return (
+    <sprite ref={sprite} textureId={BTN_TEXTURE}>
+      <clickable
+        size={[64, 32]}
+        onClick={() => console.log('clicked')}
+        onMouseEnter={() => console.log('hover in')}
+        onMouseExit={() => console.log('hover out')}
+      />
+    </sprite>
+  )
+}
+```
+
+**Props**
+
+| Prop           | Type                | Default | Description                                                              |
+| -------------- | ------------------- | ------- | ------------------------------------------------------------------------ |
+| `size`         | `VectorLike`        | —       | **Required.** Width and height of the clickable hit area                 |
+| `disabled`     | `boolean`           | `false` | Disables all pointer interactions when `true`                            |
+| `onClick`      | `() => void`        | —       | Fires once when the pointer clicks inside the area                       |
+| `onMouseEnter` | `() => void`        | —       | Fires once when the pointer enters the area                              |
+| `onMouseExit`  | `() => void`        | —       | Fires once when the pointer leaves the area                              |
+
+**Events** (for `useEvent`)
+
+| Event Name      | Callback Signature            | Description                                                    |
+| --------------- | ----------------------------- | -------------------------------------------------------------- |
+| `clicked`       | `() => void`                  | Pointer clicked inside the area                                |
+| `mouseEntered`  | `() => void`                  | Pointer entered the area                                       |
+| `mouseExited`   | `() => void`                  | Pointer left the area                                          |
+| `mouseOver`     | `(pos: Vector2) => void`      | Fires every frame while the pointer is inside; `pos` is local  |
+
+<Tip>
+  Set `gameConfig.testOptions.showClickables = true` to draw hit-area outlines during development.
+</Tip>
+
+</Accordion>
+
+<Accordion title="Timer">
+
+The `Timer` node counts elapsed time and fires events at each tick and when it reaches its `duration`. It has no visual output but can hold child nodes.
+
+```tsx
+import { useNode, useEvent } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function Cooldown() {
+  const timer = useNode(PrimaryNode.Timer)
+
+  useEvent(timer, 'timeout', () => {
+    console.log('Cooldown finished!')
+  })
+
+  useEvent(timer, 'timeChanged', (elapsed) => {
+    console.log('Elapsed:', elapsed) // seconds
+  })
+
+  return <timer ref={timer} duration={3} autoPlay />
+}
+```
+
+**Props**
+
+| Prop       | Type                            | Default | Description                                          |
+| ---------- | ------------------------------- | ------- | ---------------------------------------------------- |
+| `duration` | `number \| SignalGetter<number>`| —       | **Required.** Total duration in seconds              |
+| `autoPlay` | `boolean`                       | `false` | If `true`, timer starts as soon as the node mounts   |
+
+**Events** (for `useEvent`)
+
+| Event Name    | Callback Signature          | Description                                               |
+| ------------- | --------------------------- | --------------------------------------------------------- |
+| `timeout`     | `() => void`                | Fires when the timer reaches `duration`                   |
+| `timeChanged` | `(elapsed: number) => void` | Fires every frame while playing; receives elapsed seconds |
+
+**Methods** (on `timer.node`)
+
+| Method         | Signature              | Description                                                    |
+| -------------- | ---------------------- | -------------------------------------------------------------- |
+| `play(from?)`  | `(from?: number) => void` | Start or resume. Optionally start from a time in seconds    |
+| `pause()`      | `() => void`           | Pause without resetting elapsed time                           |
+| `stop()`       | `() => void`           | Stop and reset elapsed time to `0`                             |
+
+</Accordion>
+
+<Accordion title="Collider">
+
+The `Collider` node detects overlapping collisions with other `Collider` nodes. It supports rectangle and circle shapes and uses a group-based filter to control which colliders interact with which.
+
+```tsx
+import { useNode, useEvent } from 'fraxel/hooks'
+import { PrimaryNode, shapes } from 'fraxel'
+
+function Enemy() {
+  const collider = useNode(PrimaryNode.Collider)
+
+  useEvent(collider, 'colliderEntered', (other) => {
+    console.log('Hit by:', other)
+  })
+
+  return (
+    <collider
+      ref={collider}
+      shape={shapes.circle(8)}
+      group={['enemy']}
+      collidesWith={['projectile']}
+    />
+  )
+}
+```
+
+**Props**
+
+| Prop            | Type       | Default | Description                                                   |
+| --------------- | ---------- | ------- | ------------------------------------------------------------- |
+| `shape`         | `Shape`    | —       | **Required.** `shapes.rectangle(w, h)` or `shapes.circle(r)` |
+| `group`         | `string[]` | —       | **Required.** Groups this collider belongs to                 |
+| `collidesWith`  | `string[]` | —       | **Required.** Groups this collider reacts to                  |
+
+**Events** (for `useEvent`)
+
+| Event Name        | Callback Signature             | Description                                      |
+| ----------------- | ------------------------------ | ------------------------------------------------ |
+| `colliderEntered` | `(other: Collider) => void`    | Fires once when overlap begins                   |
+| `collided`        | `(other: Collider) => void`    | Fires every frame while overlapping              |
+| `colliderExited`  | `(other: Collider) => void`    | Fires once when overlap ends                     |
+
+<Tip>
+  Set `gameConfig.testOptions.showColliders = true` to visualize collider shapes during development.
+</Tip>
+
+</Accordion>
+
+<Accordion title="RayCast">
+
+The `RayCast` node projects a ray from its position in a given direction and fires events when that ray intersects a `Collider` belonging to one of the `collidesWith` groups.
+
+```tsx
+import { useNode, useEvent } from 'fraxel/hooks'
+import { PrimaryNode, Vector2 } from 'fraxel'
+
+function Detector() {
+  const ray = useNode(PrimaryNode.RayCast)
+
+  useEvent(ray, 'colliderEntered', (collider) => {
+    console.log('Detected:', collider)
+  })
+
+  useEvent(ray, 'colliderExited', (collider) => {
+    console.log('Lost:', collider)
+  })
+
+  return (
+    <ray-cast
+      ref={ray}
+      direction={new Vector2(100, 0)}
+      collidesWith={['enemy']}
+    />
+  )
+}
+```
+
+**Props**
+
+| Prop           | Type         | Default | Description                                        |
+| -------------- | ------------ | ------- | -------------------------------------------------- |
+| `direction`    | `VectorLike` | —       | Ray direction vector (also encodes length)         |
+| `collidesWith` | `string[]`   | —       | **Required.** Groups the ray detects               |
+
+**Events** (for `useEvent`)
+
+| Event Name        | Callback Signature             | Description                                    |
+| ----------------- | ------------------------------ | ---------------------------------------------- |
+| `colliderEntered` | `(collider: Collider) => void` | Fires when the ray first hits a collider        |
+| `colliderExited`  | `(collider: Collider) => void` | Fires when the ray stops hitting a collider     |
+
+</Accordion>
+
+<Accordion title="Rectangle">
+
+The `Rectangle` node draws a filled and optionally stroked rectangle directly on the canvas. All visual props are reactive.
+
+```tsx
+import { useNode, useSignal, useComputed } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function HealthBar() {
+  const bar = useNode(PrimaryNode.Rectangle)
+  const [health] = useSignal(100)
+  const fill = useComputed(() => [1 - health() / 100, health() / 100, 0, 1] as Color)
+
+  return (
+    <rectangle
+      ref={bar}
+      position={[10, 10]}
+      size={[128, 16]}
+      fillColor={fill}
+      strokeColor={[0, 0, 0, 1]}
+      strokeWidth={2}
+    />
+  )
+}
+```
+
+**Props**
+
+| Prop          | Type                            | Default      | Description                                             |
+| ------------- | ------------------------------- | ------------ | ------------------------------------------------------- |
+| `position`    | `VectorLike \| SignalGetter`    | `[0, 0]`     | Position in parent space                                |
+| `size`        | `VectorLike \| SignalGetter`    | —            | **Required.** Width and height of the rectangle         |
+| `fillColor`   | `Color \| SignalGetter<Color>`  | `[1,1,1,1]`  | RGBA fill color. Each channel `0`–`1`                   |
+| `strokeColor` | `Color \| SignalGetter<Color>`  | —            | RGBA border color. If omitted, no border is drawn       |
+| `strokeWidth` | `number \| SignalGetter<number>`| `1`          | Border width in pixels                                  |
+
+</Accordion>
+
+<Accordion title="AnimationPlayer">
+
+The `AnimationPlayer` node drives frame-based sprite animations. It targets a `<sprite>` sibling and updates its `margin`, `sourceSize`, and `displaySize` each frame to step through keyframes.
+
+```tsx
+import { useNode } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function Character() {
+  const anim = useNode(PrimaryNode.AnimationPlayer)
+  const [state] = useSignal<'idle' | 'walk'>('idle')
+
+  return (
+    <transform>
+      <sprite textureId={SHEET} />
+      <animation-player
+        ref={anim}
+        animations={() => ({
+          idle: idleFrames,
+          walk: walkFrames,
+        })}
+        currentAnim={() => state()}
+      />
+    </transform>
+  )
+}
+```
+
+**Props**
+
+| Prop           | Type                                         | Default | Description                                                         |
+| -------------- | -------------------------------------------- | ------- | ------------------------------------------------------------------- |
+| `animations`   | `() => Record<string, Frame[]>`              | —       | **Required.** Function returning the animation map (deferred call)  |
+| `currentAnim`  | `string \| SignalGetter<string>`             | —       | Name of the animation to play. Reactive for auto-switching          |
+| `destroyOnEnd` | `boolean`                                    | `false` | Destroy the node after the animation finishes                       |
+
+<Note>
+  `animations` is called as a deferred function when the node starts, not during construction. This allows you to safely reference sibling sprite nodes that may not be available at JSX evaluation time.
+</Note>
+
+</Accordion>
+
+<Accordion title="Text">
+
+The `Text` node renders a string on the canvas using `ctx.fillText()`. Its `text` prop is reactive, so it re-renders automatically when a signal changes.
+
+```tsx
+import { useNode, useSignal } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function ScoreLabel() {
+  const label = useNode(PrimaryNode.Text)
+  const [score] = useSignal(0)
+
+  return (
+    <text
+      ref={label}
+      position={[10, 20]}
+      text={() => `Score: ${score()}`}
+      style={{
+        fontSize: 16,
+        foregroundColor: '#ffffff',
+        fontFamily: 'monospace',
+      }}
+    />
+  )
+}
+```
+
+**Props**
+
+| Prop       | Type                              | Default           | Description                                                         |
+| ---------- | --------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| `position` | `VectorLike \| SignalGetter`      | `[0, 0]`          | Position in parent space                                            |
+| `text`     | `string \| SignalGetter<string>`  | —                 | **Required.** The string to render. Reactive via `SignalGetter`     |
+| `style`    | `Partial<TextStyle>`              | `TextStyle.DEFAULT`| Partial style object. See `TextStyle` for all fields               |
+
+**TextStyle fields**
+
+| Field             | Type          | Description                                      |
+| ----------------- | ------------- | ------------------------------------------------ |
+| `fontSize`        | `number`      | Font size in pixels                              |
+| `fontFamily`      | `string`      | CSS font family string                           |
+| `fontWeight`      | `string`      | CSS font weight (`'normal'`, `'bold'`, etc.)     |
+| `foregroundColor` | `string`      | CSS color string for fill                        |
+| `textAlign`       | `CanvasTextAlign` | `'left'`, `'center'`, `'right'`, etc.         |
+
+</Accordion>
+
+<Accordion title="AudioPlayer">
+
+The `AudioPlayer` node plays audio buffers loaded with `loadSound()`. It supports looping, volume, playback rate, and deferred destruction until a sound finishes.
+
+```tsx
+import { useNode, useEvent } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+import { loadSound } from 'fraxel/assets'
+
+const SHOOT = await loadSound('/assets/shoot.mp3')
+
+function Gun() {
+  const audio = useNode(PrimaryNode.AudioPlayer)
+  const clickable = useNode(PrimaryNode.Clickable)
+
+  useEvent(clickable, 'clicked', () => {
+    audio.node.play()
+  })
+
+  return (
+    <sprite ref={clickable} textureId={GUN}>
+      <clickable size={[32, 32]} />
+      <audio-player ref={audio} soundId={SHOOT} volume={0.8} />
+    </sprite>
+  )
+}
+```
+
+**Props**
+
+| Prop               | Type      | Default | Description                                                        |
+| ------------------ | --------- | ------- | ------------------------------------------------------------------ |
+| `soundId`          | `symbol`  | —       | **Required.** Symbol returned by `loadSound()`                     |
+| `loop`             | `boolean` | `false` | Loop the audio                                                     |
+| `volume`           | `number`  | `1`     | Playback volume (`0`–`1`)                                          |
+| `playbackRate`     | `number`  | `1`     | Playback speed multiplier                                          |
+| `persistUntilEnd`  | `boolean` | `false` | Defer node destruction until the current sound finishes playing    |
+
+**Events** (for `useEvent`)
+
+| Event Name | Callback Signature | Description                      |
+| ---------- | ------------------ | -------------------------------- |
+| `ended`    | `() => void`       | Fires when playback finishes     |
+| `error`    | `() => void`       | Fires on a playback error        |
+
+**Methods** (on `audio.node`)
+
+| Method          | Signature                | Description                              |
+| --------------- | ------------------------ | ---------------------------------------- |
+| `play(offset?)` | `(offset?: number) => void` | Start playback, optionally from offset |
+| `pause()`       | `() => void`             | Pause without resetting position         |
+| `stop()`        | `() => void`             | Stop and reset to beginning              |
+
+</Accordion>
+
+<Accordion title="Camera">
+
+The `Camera` node controls the viewport — which part of the world is visible on screen. Its `follow()` method makes the camera track a target node automatically each frame.
+
+```tsx
+import { useNode, useMount } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function GameScene() {
+  const camera = useNode(PrimaryNode.Camera)
+  const player = useNode(PrimaryNode.Sprite)
+
+  useMount(() => {
+    camera.node.follow(player.node)
+  })
+
+  return (
+    <camera ref={camera} zoom={2}>
+      <sprite ref={player} textureId={PLAYER} />
+      <sprite textureId={BG} />
+    </camera>
+  )
+}
+```
+
+**Props**
+
+| Prop       | Type                         | Default | Description                              |
+| ---------- | ---------------------------- | ------- | ---------------------------------------- |
+| `position` | `VectorLike \| SignalGetter` | `[0,0]` | Camera position in world space           |
+| `zoom`     | `number`                     | `1`     | Viewport zoom level                      |
+
+**Methods** (on `camera.node`)
+
+| Method              | Signature                             | Description                                       |
+| ------------------- | ------------------------------------- | ------------------------------------------------- |
+| `follow(target)`    | `(target: Node2D) => void`            | Track a node every frame                          |
+| `follow(undefined)` | `(target: undefined) => void`         | Stop following                                    |
+
+</Accordion>
+
+<Accordion title="RigidBody">
+
+The `RigidBody` node adds physics simulation to a game object. It must be placed as a sibling of a `<collider>` node. The physics engine uses the collider's shape for all calculations.
+
+```tsx
+import { shapes } from 'fraxel'
+
+function FallingRock() {
+  return (
+    <transform position={[100, 0]}>
+      <sprite textureId={ROCK} />
+      <collider shape={shapes.circle(16)} group={['rock']} collidesWith={['ground']} />
+      <rigid-body mass={2} bounce={0.6} />
+    </transform>
+  )
+}
+```
+
+**Props**
+
+| Prop         | Type      | Default | Description                                        |
+| ------------ | --------- | ------- | -------------------------------------------------- |
+| `mass`       | `number`  | `1`     | Mass of the physics body                           |
+| `friction`   | `number`  | `0.5`   | Surface friction coefficient                       |
+| `bounce`     | `number`  | `0`     | Restitution (bounciness) coefficient               |
+| `isStatic`   | `boolean` | `false` | If `true`, the body does not move                  |
+| `useGravity` | `boolean` | `true`  | Apply gravity each frame                           |
+
+<Note>
+  Access `rigidBody.node.physicsBody` to call `applyForce()` and `applyImpulse()` for manual physics interactions. See the [Physics guide](/guide/physics) for full documentation.
+</Note>
+
+</Accordion>
+
+</AccordionGroup>
+
+---
+
+## The List Component
+
+`List` renders a reactive array as a collection of nodes with **keyed reconciliation** — nodes are created once per key and reused as the array changes. It is imported from `fraxel/jsx`.
+
+```tsx
+import { List } from 'fraxel/jsx'
+import { useSignal } from 'fraxel/hooks'
+
+function EnemyList() {
+  const [enemies, setEnemies] = useSignal([
+    { id: 1, x: 0 },
+    { id: 2, x: 50 },
+  ])
+
+  return (
+    <List
+      array={enemies}
+      itemKey={(e) => e.id}
+      empty={<text text="No enemies" position={[0, 0]} style={{ foregroundColor: '#aaa' }} />}
+    >
+      {(enemy) => (
+        <transform position={[enemy.x, 0]}>
+          <sprite textureId={ENEMY} />
+        </transform>
+      )}
+    </List>
+  )
+}
+```
+
+**List Props**
+
+| Prop       | Type                                              | Default | Description                                                         |
+| ---------- | ------------------------------------------------- | ------- | ------------------------------------------------------------------- |
+| `array`    | `T[] \| SignalGetter<T[]>`                        | —       | **Required.** The reactive array to render                          |
+| `itemKey`  | `(value: T, index: number, arr: T[]) => string \| symbol` | — | **Required.** Unique key extractor per item                 |
+| `empty`    | `Fraxel.Node`                                     | —       | Fallback node rendered when `array` is empty                        |
+| `children` | `(value: T, index: number, arr: T[]) => Fraxel.Node` | —   | **Required.** Render function called for each item                  |
+
+<Note>
+  `List` produces no wrapper node in the tree — it renders a hidden `<transform>` as an internal anchor for reconciliation. Removed keys have their nodes destroyed; new keys create fresh nodes. Unchanged keys are left untouched.
+</Note>
+
+---
+
+## Related Pages
+
+<CardGroup cols={2}>
+  <Card title="Hooks" icon="fish-fins" href="/guide/hooks">
+    useNode, useEvent, useSignal, and all other Fraxel hooks
+  </Card>
+  <Card title="Reactivity" icon="bolt" href="/guide/reactivity">
+    How signals drive reactive prop updates without a Virtual DOM
+  </Card>
+  <Card title="Physics" icon="circle-dot" href="/guide/physics">
+    Collider shapes, rigid bodies, and collision groups
+  </Card>
+  <Card title="Animation" icon="film" href="/guide/animation">
+    Sprite sheet keyframes and AnimationPlayer usage
+  </Card>
+</CardGroup>

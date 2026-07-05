@@ -1,0 +1,274 @@
+---
+title: "Math Utilities: Vector2 and Geometry Types"
+sidebarTitle: "Math"
+description: "API reference for Fraxel's math module — the Vector2 class, VectorLike type, Color tuple type, and utility functions imported from fraxel."
+---
+
+Math utilities are exported from the main `fraxel` package. The module provides `Vector2` for 2D coordinates and directions, the `VectorLike` union type accepted by all JSX props that deal with positions and sizes, and the `Color` RGBA tuple type used by filter and tint props. You will use these types constantly when writing game logic, setting up collision shapes, or configuring raycasts. See also the [Collision API](/api/collision) and [Filters guide](/guide/filters) for context on where each type appears.
+
+```ts
+import { Vector2 } from 'fraxel'
+import type { VectorLike, Color } from 'fraxel'
+```
+
+---
+
+## Vector2
+
+A mutable 2D vector. All mutating methods (`add`, `subtract`, `multiply`, `normalize`) modify the instance **in place** and return `this` for chaining. Non-mutating equivalents (`toAdded`, `toSubtracted`, `toMultiplied`) clone the vector first.
+
+### Constructor
+
+```ts
+const pos  = new Vector2(100, 200)
+const zero = new Vector2(0, 0)
+```
+
+<ParamField path="x" type="number" required>
+  The x-coordinate (horizontal axis, increasing rightward).
+</ParamField>
+
+<ParamField path="y" type="number" required>
+  The y-coordinate (vertical axis, increasing downward in screen space).
+</ParamField>
+
+### Static factories
+
+<ResponseField name="Vector2.ZERO" type="Vector2">
+  Returns a new `Vector2(0, 0)`. A fresh instance is returned each time — safe to mutate.
+</ResponseField>
+
+<ResponseField name="Vector2.ONE" type="Vector2">
+  Returns a new `Vector2(1, 1)`. Useful as a default scale or unit vector.
+</ResponseField>
+
+<ResponseField name="Vector2.fromJSON(position)" type="Vector2">
+  Creates a `Vector2` from a plain `Position` object `{ x: number, y: number }`. Handy when deserialising saved game state.
+
+  ```ts
+  const v = Vector2.fromJSON({ x: 10, y: 20 })
+  ```
+</ResponseField>
+
+<ResponseField name="Vector2.vectorize(vectorLike)" type="Vector2">
+  Converts any `VectorLike` value to a `Vector2`. See [VectorLike](#vectorlike) below for the accepted forms.
+</ResponseField>
+
+### Properties
+
+<ResponseField name="x" type="number">
+  The x-coordinate. Publicly writable.
+</ResponseField>
+
+<ResponseField name="y" type="number">
+  The y-coordinate. Publicly writable.
+</ResponseField>
+
+### Mutating methods
+
+All mutating methods return `this` for chaining.
+
+<ResponseField name="add(vector2: Vector2 | number)" type="Vector2">
+  Adds another `Vector2` component-wise, or adds a scalar to both `x` and `y`. Mutates in place.
+
+  ```ts
+  const pos = new Vector2(10, 20)
+  pos.add(new Vector2(5, 5))  // { x: 15, y: 25 }
+  pos.add(10)                  // { x: 25, y: 35 }
+  ```
+</ResponseField>
+
+<ResponseField name="subtract(vector2: Vector2 | number)" type="Vector2">
+  Subtracts another `Vector2` component-wise, or subtracts a scalar from both axes. Mutates in place.
+
+  ```ts
+  const v = new Vector2(100, 80)
+  v.subtract(new Vector2(40, 30))  // { x: 60, y: 50 }
+  ```
+</ResponseField>
+
+<ResponseField name="multiply(vector2: Vector2 | number)" type="Vector2">
+  Multiplies component-wise by another `Vector2`, or scales both axes by a scalar. Mutates in place.
+
+  ```ts
+  const scale = new Vector2(2, 3)
+  scale.multiply(2)  // { x: 4, y: 6 }
+  ```
+</ResponseField>
+
+<ResponseField name="normalize()" type="Vector2">
+  Scales the vector to unit length (magnitude = 1). If the vector is zero, it remains zero. Mutates in place.
+
+  ```ts
+  const dir = new Vector2(3, 4)
+  dir.normalize()  // { x: 0.6, y: 0.8 } — magnitude is now 1
+  ```
+</ResponseField>
+
+<ResponseField name="apply(fn: (coord: number, axis: 'x' | 'y') => number)" type="Vector2">
+  Applies a function to each component independently. Mutates in place.
+
+  ```ts
+  const v = new Vector2(3.7, -1.2)
+  v.apply(Math.round)  // { x: 4, y: -1 }
+  ```
+</ResponseField>
+
+### Non-mutating (clone) methods
+
+These return a **new** `Vector2` and leave the original unchanged.
+
+<ResponseField name="toAdded(vector2: Vector2 | number)" type="Vector2">
+  Returns a new vector equal to `this + arg`.
+</ResponseField>
+
+<ResponseField name="toSubtracted(vector2: Vector2 | number)" type="Vector2">
+  Returns a new vector equal to `this - arg`.
+</ResponseField>
+
+<ResponseField name="toMultiplied(vector2: Vector2 | number)" type="Vector2">
+  Returns a new vector equal to `this * arg`.
+</ResponseField>
+
+<ResponseField name="toApplied(fn)" type="Vector2">
+  Returns a new vector with `fn` applied to each component.
+</ResponseField>
+
+<ResponseField name="clone()" type="Vector2">
+  Returns a deep copy of this vector with the same `x` and `y` values.
+
+  ```ts
+  const original = new Vector2(5, 10)
+  const copy = original.clone()
+  copy.x = 99
+  console.log(original.x)  // 5 — untouched
+  ```
+</ResponseField>
+
+### Comparison and serialisation
+
+<ResponseField name="equals(vector2: Vector2)" type="boolean">
+  Returns `true` if both `x` and `y` are strictly equal.
+
+  ```ts
+  new Vector2(1, 2).equals(new Vector2(1, 2))  // true
+  ```
+</ResponseField>
+
+<ResponseField name="toJSON()" type="Position">
+  Converts to a plain `{ x: number, y: number }` object. Useful for serialisation.
+
+  ```ts
+  new Vector2(10, 20).toJSON()  // { x: 10, y: 20 }
+  ```
+</ResponseField>
+
+### Practical examples
+
+```ts
+import { Vector2 } from 'fraxel'
+
+// --- Position arithmetic ---
+const playerPos = new Vector2(100, 200)
+const velocity  = new Vector2(3, 0)
+const delta     = 0.016 // 16 ms frame
+
+// Move player (non-mutating — keeps original for comparison)
+const nextPos = playerPos.toAdded(velocity.toMultiplied(delta * 60))
+
+// --- Distance check ---
+const enemyPos = new Vector2(150, 200)
+const diff     = enemyPos.toSubtracted(playerPos)
+const dx = diff.x, dy = diff.y
+const distSq   = dx * dx + dy * dy
+const inRange  = distSq < 100 * 100  // cheaper than sqrt
+
+// --- Direction vector for a raycast ---
+const lookDir = new Vector2(1, 0)     // point right
+const rayLen  = 128
+const rayDir  = lookDir.toMultiplied(rayLen)  // scale to ray length
+// <ray-cast direction={rayDir} collidesWith={['enemy']} />
+
+// --- Normalise movement input ---
+const input = new Vector2(1, 1)  // diagonal
+input.normalize().multiply(200)  // speed 200 px/s in any direction
+```
+
+---
+
+## VectorLike
+
+```ts
+export type VectorLike = Vector2 | Position | [x: number, y: number] | number
+```
+
+`VectorLike` is the union type accepted by any JSX prop that represents a 2D coordinate, size, or direction — `position`, `size`, `direction`, `scale`, etc. This means you can write positions as:
+
+```tsx
+// All of these are equivalent for a position prop:
+<transform position={new Vector2(100, 200)} />
+<transform position={[100, 200]} />
+<transform position={{ x: 100, y: 200 }} />
+<transform position={50} />  // shorthand — both axes set to 50
+```
+
+Internally Fraxel calls `Vector2.vectorize()` on every `VectorLike` prop before using it:
+
+| Input form | Converted to |
+|---|---|
+| `Vector2` | Returned as-is |
+| `[number, number]` | `new Vector2(arr[0], arr[1])` |
+| `{ x: number, y: number }` | `Vector2.fromJSON(pos)` |
+| `number` | `new Vector2(n, n)` — same value for both axes |
+
+---
+
+## Color
+
+```ts
+export type Color = [number, number, number, number]
+```
+
+A four-element tuple `[r, g, b, a]` where every channel is in the range **0–1** (not 0–255). Used by filter and tint props that accept colour values.
+
+```ts
+import type { Color } from 'fraxel'
+
+const red:              Color = [1, 0, 0, 1]
+const green:            Color = [0, 1, 0, 1]
+const blue:             Color = [0, 0, 1, 1]
+const orange:           Color = [1, 0.5, 0, 1]
+const semiTransparent:  Color = [1, 1, 1, 0.5]
+const invisible:        Color = [0, 0, 0, 0]
+```
+
+Converting from a CSS 0–255 value: divide each channel by 255.
+
+```ts
+// CSS rgb(72, 209, 204) → fraxel Color
+const turquoise: Color = [72 / 255, 209 / 255, 204 / 255, 1]
+```
+
+The alpha channel controls opacity — `0` is fully transparent, `1` is fully opaque. See the [Filters guide](/guide/filters) for nodes that accept `Color` props.
+
+---
+
+## Position interface
+
+```ts
+export interface Position {
+  x: number
+  y: number
+}
+```
+
+A plain data interface — no methods. Used as the serialisation target of `vector.toJSON()` and accepted anywhere a lightweight `{ x, y }` object is needed instead of a full `Vector2`.
+
+---
+
+<Card title="Related guides" icon="book-open">
+  - [Collision API](/api/collision) — `Vector2` for shapes, `direction` on `<ray-cast>`, and `applyForce` / `applyImpulse`
+  - [Animation & Tweening API](/api/animation-tweening) — `Vector2` for `margin` keyframes in sprite sheet animations
+  - [Filters guide](/guide/filters) — `Color` type usage on filter nodes
+  - [Nodes 2D API](/api/nodes-2d) — all JSX props that accept `VectorLike`
+</Card>

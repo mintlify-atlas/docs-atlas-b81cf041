@@ -1,0 +1,559 @@
+---
+title: "Utility Node Reference: Timer, Audio, Animation, Group"
+sidebarTitle: "Utility Nodes"
+description: "API reference for Fraxel's utility nodes: timer, audio-player, animation-player, and group — including all props, methods, events, and JSX usage."
+---
+
+Utility nodes handle time, audio, animation playback, and logical grouping. Unlike the [2D nodes](/api/nodes-2d), utility nodes are non-spatial — they do not extend `Node2D` and have no world position. They extend the base `Node` class directly, which means they inherit `id`, `zIndex`, `deltaIncrease`, lifecycle events (`started`, `updated`, `destroyed`), and tree methods (`addChild`, `destroy`, etc.) but have no `position` or `globalPosition`.
+
+---
+
+## Nodes
+
+<AccordionGroup>
+
+<Accordion title="Group — <group>">
+
+**Class:** `Group` · **Enum:** `PrimaryNode.Group` · **JSX tag:** `<group>`
+
+`Group` is a lightweight logical container. It organises child nodes in the hierarchy without contributing any spatial offset. Unlike `<transform>`, it does **not** translate its children — use it purely for tree structure, batch-destruction, shared `deltaIncrease`, or script attachment.
+
+`<List>` uses `Group` internally as an anchor for keyed reconciliation when rendering arrays of nodes.
+
+```tsx
+import { useNode, useMount } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function EnemyWave() {
+  const wave = useNode(PrimaryNode.Group)
+
+  useMount(() => {
+    // Destroy all enemies in the wave at once
+    wave.node.destroy()
+  })
+
+  return (
+    <group ref={wave}>
+      <Enemy position={[100, 200]} />
+      <Enemy position={[200, 200]} />
+      <Enemy position={[300, 200]} />
+    </group>
+  )
+}
+```
+
+**Slowing a subset of nodes:**
+
+```tsx
+// All children of this group run at half speed
+<group deltaIncrease={0.5}>
+  <SlowProjectile />
+  <SlowEnemy />
+</group>
+```
+
+### Props
+
+<ParamField path="id" type="string | symbol">
+  Node identifier for `child()` path lookups.
+</ParamField>
+
+<ParamField path="zIndex" type="number">
+  Z-order. Higher values render on top of siblings.
+</ParamField>
+
+<ParamField path="deltaIncrease" type="number">
+  Speed multiplier for this node and all descendants. Defaults to `1`.
+</ParamField>
+
+<ParamField path="children" type="Node[]">
+  Child nodes to nest inside this group.
+</ParamField>
+
+### Events
+
+| Event | `useEvent` name | Callback | Description |
+|---|---|---|---|
+| `started` | `'started'` | `() => void` | Fires once when the group and all its children have started. |
+| `updated` | `'updated'` | `(delta: number) => void` | Fires every frame. |
+| `destroyed` | `'destroyed'` | `() => void` | Fires when the group (and all children) are destroyed. |
+
+### Notes
+
+- `Group` has no visual representation and no position property.
+- For nodes that need a shared world position, use [`<transform>`](/api/nodes-2d#transform----transform-) instead.
+
+</Accordion>
+
+<Accordion title="Timer — <timer>">
+
+**Class:** `Timer` · **Enum:** `PrimaryNode.Timer` · **JSX tag:** `<timer>`
+
+`Timer` counts up from `0` to `duration` (in seconds) and fires a `timeout` event when it completes. Each frame the internal counter advances by `delta` (the elapsed time in seconds since the last frame), so timers are framerate-independent. The `timeChanged` event fires every frame while the timer is running, providing the current elapsed value.
+
+See the [Nodes guide](/guide/nodes) for usage patterns.
+
+```tsx
+import { useNode, useEvent } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function CooldownTimer() {
+  const timer = useNode(PrimaryNode.Timer)
+
+  useEvent(timer, 'timeout', () => {
+    console.log('Cooldown finished!')
+  })
+
+  useEvent(timer, 'timeChanged', (elapsed) => {
+    // elapsed is the current elapsed time in seconds
+    updateCooldownUI(elapsed)
+  })
+
+  return <timer ref={timer} duration={5} autoPlay />
+}
+```
+
+**Starting a timer on demand:**
+
+```tsx
+import { useNode, useMount, useEvent } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+
+function RespawnTimer() {
+  const timer = useNode(PrimaryNode.Timer)
+
+  useEvent(timer, 'timeout', () => {
+    spawnPlayer()
+  })
+
+  function onPlayerDied() {
+    timer.node.play(0) // start from the beginning
+  }
+
+  return <timer ref={timer} duration={3} />
+}
+```
+
+### Props
+
+<ParamField path="duration" type="number | Reactive<number>" required>
+  Total duration in seconds. When the elapsed time reaches this value, `timeout` fires and the timer stops. Accepts a `SignalGetter<number>` for reactive duration.
+</ParamField>
+
+<ParamField path="autoPlay" type="boolean">
+  When `true`, the timer starts immediately when the node is created. Defaults to `false`.
+</ParamField>
+
+<ParamField path="id" type="string | symbol">
+  Node identifier for `child()` path lookups.
+</ParamField>
+
+<ParamField path="deltaIncrease" type="number">
+  Speed multiplier. `2` makes the timer count at double speed. Defaults to `1`.
+</ParamField>
+
+### Events
+
+| Event | `useEvent` name | Callback | Description |
+|---|---|---|---|
+| `timeout` | `'timeout'` | `() => void` | Fires once when `elapsed >= duration`. The timer stops automatically. |
+| `timeChanged` | `'timeChanged'` | `(elapsed: number) => void` | Fires every frame while the timer is playing. `elapsed` is the current time in seconds. |
+
+### Methods
+
+| Method | Signature | Description |
+|---|---|---|
+| `play` | `(from?: number) => void` | Starts or resumes the timer. Optional `from` sets the starting time in seconds (clamped to `[0, duration]`). |
+| `pause` | `() => void` | Pauses the timer without resetting elapsed time. |
+| `stop` | `() => void` | Stops the timer and resets elapsed time to `0`. |
+
+### Instance properties
+
+| Property | Type | Description |
+|---|---|---|
+| `duration` | `number` | Current duration in seconds. Mutable. |
+
+</Accordion>
+
+<Accordion title="AudioPlayer — <audio-player>">
+
+**Class:** `AudioPlayer` · **Enum:** `PrimaryNode.AudioPlayer` · **JSX tag:** `<audio-player>`
+
+`AudioPlayer` plays audio buffers loaded with `loadSound()`. Internally it manages a Web Audio API `AudioBufferSourceNode` and a `GainNode` for volume control. The `AudioContext` is created lazily on first use (required by browser autoplay policies).
+
+For full audio documentation see the [Audio guide](/guide/audio).
+
+```tsx
+import { useNode, useEvent } from 'fraxel/hooks'
+import { PrimaryNode } from 'fraxel'
+import { loadSound } from 'fraxel/assets'
+
+const SHOOT_SFX = await loadSound('/assets/shoot.mp3')
+
+function Gun() {
+  const audio = useNode(PrimaryNode.AudioPlayer)
+  const clickable = useNode(PrimaryNode.Clickable)
+
+  useEvent(clickable, 'clicked', () => {
+    audio.node.play()
+  })
+
+  return (
+    <sprite ref={clickable} textureId={GUN_TEXTURE}>
+      <clickable size={[48, 48]} />
+      <audio-player ref={audio} soundId={SHOOT_SFX} volume={0.8} />
+    </sprite>
+  )
+}
+```
+
+**One-shot sound with `persistUntilEnd`:**
+
+```tsx
+function Explosion({ position }: { position: VectorLike }) {
+  const explode = useNode(PrimaryNode.Transform)
+  const collider = useNode(PrimaryNode.Collider)
+  const audio = useNode(PrimaryNode.AudioPlayer)
+
+  useEvent(collider, 'colliderEntered', () => {
+    audio.node.play()
+    explode.node.destroy() // node is destroyed, but audio survives until end
+  })
+
+  return (
+    <transform ref={explode} position={position}>
+      <collider ref={collider} shape={shapes.circle(24)} group={['explosion']} collidesWith={['enemy']} />
+      <audio-player ref={audio} soundId={EXPLOSION_SFX} persistUntilEnd />
+    </transform>
+  )
+}
+```
+
+### Props
+
+<ParamField path="soundId" type="symbol" required>
+  The symbol returned by `loadSound()`. The sound buffer must be loaded before playback is attempted.
+</ParamField>
+
+<ParamField path="loop" type="boolean">
+  When `true`, the sound loops indefinitely until `stop()` is called. Defaults to `false`.
+</ParamField>
+
+<ParamField path="volume" type="number">
+  Playback volume `0`–`1`. `0` = silent, `1` = full volume. Defaults to `1`.
+</ParamField>
+
+<ParamField path="playbackRate" type="number">
+  Playback speed multiplier. `1` = normal speed, `2` = double speed, `0.5` = half speed. Defaults to `1`.
+</ParamField>
+
+<ParamField path="persistUntilEnd" type="boolean">
+  When `true`, calling `destroy()` on the node while audio is playing defers actual destruction until playback ends. Useful for one-shot sounds on components that self-destruct. Defaults to `false`.
+</ParamField>
+
+### Events
+
+| Event | `useEvent` name | Callback | Description |
+|---|---|---|---|
+| `ended` | `'ended'` | `() => void` | Fires when non-looping playback reaches the end of the buffer. |
+| `error` | `'error'` | `(err: Error) => void` | Fires if playback fails (e.g. AudioContext unavailable, buffer missing). |
+
+### Methods
+
+| Method | Signature | Description |
+|---|---|---|
+| `play` | `(offset?: number) => void` | Starts playback. Optional `offset` sets the start time in seconds. Resumes from the pause position if called after `pause()`. |
+| `pause` | `() => void` | Pauses playback, preserving the current position for resumption via `play()`. |
+| `stop` | `() => void` | Stops playback and resets position to `0`. |
+
+### Instance properties (getters/setters)
+
+| Property | Type | Description |
+|---|---|---|
+| `isPlaying` | `boolean` | `true` if audio is currently playing (read-only). |
+| `volume` | `number` | Get/set the playback volume. Updates the `GainNode` immediately if playing. |
+| `playbackRate` | `number` | Get/set the playback rate. Updates the `AudioBufferSourceNode` immediately if playing. |
+
+</Accordion>
+
+<Accordion title="AnimationPlayer — <animation-player>">
+
+**Class:** `AnimationPlayer` · **Enum:** `PrimaryNode.AnimationPlayer` · **JSX tag:** `<animation-player>`
+
+`AnimationPlayer` drives frame-based animations. It maintains a map of named `Animation` objects, each containing a list of keyframe functions and an FPS value. The player advances through keyframes each frame based on `delta * fps`, making animations framerate-independent.
+
+The `animations` prop is a **function** called at node start — not at construction time. This deferred evaluation allows keyframes to reference sibling `Sprite` nodes that may not yet exist when the scene JSX is first evaluated.
+
+The `currentAnim` prop accepts both a static string and a reactive `SignalGetter<string>`, enabling declarative animation switching via signals.
+
+For full animation documentation see the [Animation guide](/guide/animation).
+
+```tsx
+import { useNode, useComputed, useSignal } from 'fraxel/hooks'
+import { PrimaryNode, Vector2 } from 'fraxel'
+import { keyframesFromSheet } from 'fraxel/animation'
+
+const PLAYER_IDLE = await loadTexture('/assets/idle.png')
+const PLAYER_WALK = await loadTexture('/assets/walk.png')
+
+function Player() {
+  const sprite = useNode(PrimaryNode.Sprite)
+  const anim = useNode(PrimaryNode.AnimationPlayer)
+  const [isWalking] = useSignal(false)
+
+  const currentAnim = useComputed(() => (isWalking() ? 'walk' : 'idle'))
+
+  return (
+    <sprite ref={sprite} textureId={PLAYER_IDLE} sourceSize={new Vector2(16, 16)}>
+      <animation-player
+        ref={anim}
+        animations={() => ({
+          idle: {
+            fps: 4,
+            keyframes: keyframesFromSheet(sprite.node, PLAYER_IDLE, 4),
+            loop: true,
+          },
+          walk: {
+            fps: 8,
+            keyframes: keyframesFromSheet(sprite.node, PLAYER_WALK, 6),
+            loop: true,
+          },
+        })}
+        currentAnim={currentAnim}
+      />
+    </sprite>
+  )
+}
+```
+
+**One-shot animation with `destroyOnEnd`:**
+
+```tsx
+function HitEffect() {
+  return (
+    <animation-player
+      animations={() => ({
+        hit: {
+          fps: 12,
+          keyframes: keyframesFromSheet(sprite.node, HIT_TEXTURE, 5),
+          loop: false,
+        },
+      })}
+      currentAnim="hit"
+      destroyOnEnd
+    />
+  )
+}
+```
+
+### Props
+
+<ParamField path="animations" type="(() => Record<string, Animation>) | Reactive<Record<string, Animation>>">
+  A function returning a record of animation definitions. Called when the node starts (deferred), not at construction time. This allows referencing sibling `Sprite` nodes that may not exist yet at JSX evaluation time.
+</ParamField>
+
+<ParamField path="currentAnim" type="string | Reactive<string>">
+  The name of the animation to play. Accepts a static string or a `SignalGetter<string>` for reactive animation switching. When the signal value changes, the player automatically transitions to the new animation.
+</ParamField>
+
+<ParamField path="destroyOnEnd" type="boolean">
+  When `true`, the node is automatically destroyed after the current (non-looping) animation ends and `animationEnded` has fired. Defaults to `false`.
+</ParamField>
+
+### Events
+
+| Event | `useEvent` name | Callback | Description |
+|---|---|---|---|
+| `animationEnded` | `'animationEnded'` | `(animName: string) => void` | Fires when a non-looping animation finishes. `animName` is the name of the completed animation. |
+| `animationChanged` | `'animationChanged'` | `(newAnim: string, oldAnim: string \| null) => void` | Fires when `play()` switches to a different animation. |
+| `animationIndexChanged` | `'animationIndexChanged'` | `(index: number) => void` | Fires each time the frame index advances. |
+| `animationStopped` | `'animationStopped'` | `(animName: string) => void` | Fires when `stop()` is called on the current animation. |
+
+### Methods
+
+| Method | Signature | Description |
+|---|---|---|
+| `play` | `(animName: string, index?: number) => void` | Starts the named animation, optionally from a specific frame index. |
+| `stop` | `() => void` | Stops the current animation and resets the frame index to `0`. |
+| `setNext` | `(animName: string \| null) => void` | Queues an animation to play after the current one ends. Pass `null` to clear the queue. |
+| `add` | `(animName: string, animation: Animation) => this` | Adds a single animation by name. Returns `this` for chaining. |
+| `define` | `(animations: Record<string, Animation>) => this` | Adds multiple animations at once. Returns `this` for chaining. |
+
+### Instance properties
+
+| Property | Type | Description |
+|---|---|---|
+| `currentAnim` | `string \| null` | The name of the currently playing animation (read-only). `null` if stopped. |
+| `index` | `number` | The current integer frame index (read-only). |
+
+### Animation type
+
+```ts
+interface Animation {
+  /** Frames per second */
+  fps: number
+  /** Array of keyframe functions */
+  keyframes: AnimationKeyframe[]
+  /** Whether the animation loops. Defaults to undefined (no loop). */
+  loop?: boolean
+}
+
+/** Called each frame with the fractional time within the current frame (0–1). */
+type AnimationKeyframe = (time: number) => void
+```
+
+</Accordion>
+
+</AccordionGroup>
+
+---
+
+## JSX Components
+
+These are not nodes but JSX components exported from `fraxel/jsx`. They orchestrate how scenes, games, and lists are composed.
+
+<AccordionGroup>
+
+<Accordion title="<Game>">
+
+The root component. Renders the game canvas and bootstraps the engine. Must wrap all other Fraxel content.
+
+```tsx
+import { Game, Scene } from 'fraxel/jsx'
+
+createRoot(document.getElementById('app')!).render(
+  <Game width={800} height={600} defaultScene="main">
+    <Scene name="main" component={MainScene} />
+  </Game>
+)
+```
+
+### Props
+
+<ParamField path="width" type="number" required>
+  Canvas width in pixels.
+</ParamField>
+
+<ParamField path="height" type="number" required>
+  Canvas height in pixels.
+</ParamField>
+
+<ParamField path="defaultScene" type="string" required>
+  The `name` of the `<Scene>` to load on startup.
+</ParamField>
+
+<ParamField path="scale" type="number">
+  CSS scale factor applied to the canvas element. Useful for pixel-art games. Defaults to `1`.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="<Scene>">
+
+Declares a named scene. Each `<Scene>` maps a string name to a component function. Scenes are rendered inside `<Game>` and can be switched at runtime.
+
+```tsx
+import { Scene } from 'fraxel/jsx'
+
+<Scene name="gameplay" component={GameplayScene} />
+<Scene name="menu" component={MenuScene} />
+```
+
+### Props
+
+<ParamField path="name" type="string" required>
+  Unique name for this scene. Referenced by `defaultScene` on `<Game>` and by the scene-switching API.
+</ParamField>
+
+<ParamField path="component" type="() => JSX.Element" required>
+  The scene root component function. Called when the scene becomes active.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="<List>">
+
+Renders a reactive array of nodes with keyed reconciliation. When the signal changes, `<List>` adds, removes, and reorders child nodes efficiently — only mutating what has changed.
+
+`<List>` uses `<group>` internally as an anchor node for the rendered items.
+
+```tsx
+import { List } from 'fraxel/jsx'
+import { useSignal } from 'fraxel/hooks'
+
+function EnemyList() {
+  const [enemies, setEnemies] = useSignal<Enemy[]>([])
+
+  return (
+    <List
+      array={enemies}
+      itemKey={(enemy) => enemy.id}
+      empty={() => <NoEnemiesLabel />}
+    >
+      {(enemy) => (
+        <EnemyNode key={enemy.id} position={enemy.position} />
+      )}
+    </List>
+  )
+}
+```
+
+### Props
+
+<ParamField path="array" type="SignalGetter<T[]>" required>
+  A reactive array signal. `<List>` subscribes to this signal and reconciles the rendered output whenever the array changes.
+</ParamField>
+
+<ParamField path="children" type="(item: T) => JSX.Element" required>
+  Render function called for each item in the array. Receives the item value and must return a single JSX node.
+</ParamField>
+
+<ParamField path="itemKey" type="(item: T) => string | number | symbol">
+  Key extractor for stable reconciliation. When provided, `<List>` uses the key to match old and new items, avoiding unnecessary node recreation. Strongly recommended for mutable arrays.
+</ParamField>
+
+<ParamField path="empty" type="() => JSX.Element">
+  Optional component to render when the array is empty.
+</ParamField>
+
+</Accordion>
+
+<Accordion title="<Fragment>">
+
+Logically groups multiple JSX nodes without adding a wrapper node to the scene tree. Identical in behaviour to React/JSX fragments.
+
+```tsx
+import { Fragment } from 'fraxel/jsx'
+
+function HUD() {
+  return (
+    <Fragment>
+      <ScoreLabel />
+      <HealthBar />
+      <MiniMap />
+    </Fragment>
+  )
+}
+```
+
+Shorthand syntax (if your JSX config supports it):
+
+```tsx
+function HUD() {
+  return (
+    <>
+      <ScoreLabel />
+      <HealthBar />
+      <MiniMap />
+    </>
+  )
+}
+```
+
+### Props
+
+`<Fragment>` accepts no props. It is a pure logical grouping mechanism and adds no node to the scene tree.
+
+</Accordion>
+
+</AccordionGroup>
