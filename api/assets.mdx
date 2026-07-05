@@ -1,7 +1,7 @@
 ---
-title: "Assets API Reference — fraxel/assets"
+title: "Fraxel Assets API - loadTexture, loadSound, and loadBatch"
 sidebarTitle: "Assets"
-description: "Complete API reference for fraxel/assets: loadTexture, loadSound, loadBatch, loadBatchAsset, unloadTexture, unloadSound — with signatures, options, and return types."
+description: "Full API reference for fraxel/assets: loadTexture, loadSound, loadBatch, loadBatchAsset, unloadTexture, and unloadSound with return types and options."
 ---
 
 All asset loading functions in Fraxel return `symbol` IDs. These symbols are opaque handles — you store them in constants and pass them to JSX props like `textureId` or `soundId` on nodes. The engine maps symbols back to their underlying `ImageBitmap` or `AudioBuffer` at render/playback time. For a full guide on preloading strategies and per-scene loading patterns, see the [Assets guide](/guide/assets).

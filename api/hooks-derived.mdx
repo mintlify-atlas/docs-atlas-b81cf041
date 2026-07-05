@@ -1,7 +1,7 @@
 ---
-title: "Derived Hooks API Reference — fraxel/hooks"
+title: "Fraxel Derived Hooks Complete API Reference — fraxel/hooks"
 sidebarTitle: "Derived Hooks"
-description: "Reference for Fraxel's derived hooks: useCondition, useMatch, useWhen, useClickable, useTimer, useRayCast, useCollider, useAnimation, useAudio, and usePartialNode."
+description: "Reference for Fraxel's derived hooks: useCondition, useMatch, useWhen, useClickable, useTimer, useRayCast, useCollider, useAnimation, and useAudio."
 ---
 
 Derived hooks compose Fraxel's native hooks to provide domain-specific abstractions for common patterns. They don't introduce new engine functionality — every derived hook is expressible using `useSignal`, `useComputed`, `useEvent`, and `useNode` directly. They exist to eliminate boilerplate for patterns that appear repeatedly in game components: toggling booleans on opposing events, mapping signal values through records, and wiring up physics and animation nodes with reactive state.
@@ -399,7 +399,7 @@ useCollider(collider?: NodeReference<PrimaryNode.Collider>): {
 }
 ```
 
-Wraps a `Collider` node with reactive collision tracking. Maintains a `Set` of all currently overlapping colliders. `colliding` is computed from whether the set is non-null (truthy). Both signals update as colliders enter and exit.
+Wraps a `Collider` node with reactive collision tracking. Maintains a `Set` of all currently overlapping colliders — each entry or exit event creates a new `Set` instance so signal updates are triggered correctly. `colliding` is a computed signal derived as `detectedColliders() != null`. To check whether any collisions are active, test `detectedColliders().size > 0` directly.
 
 <ParamField path="collider" type="NodeReference<PrimaryNode.Collider>">
   An optional existing `NodeReference` to the Collider node. If omitted, a new reference is created.
@@ -412,7 +412,7 @@ Wraps a `Collider` node with reactive collision tracking. Maintains a `Set` of a
 </ResponseField>
 
 <ResponseField name="colliding" type="SignalGetter<boolean>">
-  `true` while the set of detected colliders is non-null. Updates reactively as collisions start and end.
+  Computed as `detectedColliders() != null`. Since `detectedColliders` is always a `Set`, use `detectedColliders().size > 0` to test whether any colliders are currently overlapping.
 </ResponseField>
 
 <ResponseField name="detectedColliders" type="SignalGetter<Set<Collider>>">
@@ -623,6 +623,10 @@ usePartialNode<T extends PrimaryNode>(
 
 A low-level utility used internally by all node-specific derived hooks. If a `NodeReference` is provided and is an instance of `NodeReference`, it is returned as-is. Otherwise, a new `NodeReference` is created via `useNode`. This is what powers the optional `ref` parameter pattern throughout the derived hook API.
 
+<Note>
+  `usePartialNode` is an internal implementation detail and is **not exported** from `fraxel/hooks`. It is not part of the public API. The example below shows how it is used internally when building custom derived hooks in the same package.
+</Note>
+
 <ParamField path="type" type="PrimaryNode" required>
   The node type to create if no existing reference is provided.
 </ParamField>
@@ -637,14 +641,17 @@ A low-level utility used internally by all node-specific derived hooks. If a `No
   Either the provided reference or a freshly created one.
 </ResponseField>
 
-```tsx
-import { usePartialNode } from 'fraxel/hooks'
-import { PrimaryNode } from 'fraxel'
+```ts
+// usePartialNode is an internal utility — usage inside the fraxel package:
+import { NodeReference, useNode } from '../use-node.js'
+import { PrimaryNode } from '../../nodes/index.js'
 
 // Building a custom derived hook that optionally accepts a ref
 function useMyCustomClickable(existing?: NodeReference<PrimaryNode.Clickable>) {
-  // Reuse existing ref or create a new one
-  const ref = usePartialNode(PrimaryNode.Clickable, existing)
+  // Reuse existing ref or create a new one (mirrors usePartialNode behaviour)
+  const ref = existing instanceof NodeReference
+    ? existing
+    : useNode(PrimaryNode.Clickable)
 
   // ...compose useEvent, useSignal, etc.
 
@@ -653,7 +660,7 @@ function useMyCustomClickable(existing?: NodeReference<PrimaryNode.Clickable>) {
 ```
 
 <Note>
-  `usePartialNode` is primarily an implementation detail of the derived hook system. In most cases you should use one of the higher-level hooks (`useClickable`, `useTimer`, etc.) instead of calling `usePartialNode` directly. Use it when building your own custom derived hooks that follow the same optional-ref pattern.
+  `usePartialNode` is an internal implementation detail of the derived hook system and is not part of the public `fraxel/hooks` API. In your own game code, use one of the higher-level hooks (`useClickable`, `useTimer`, etc.) directly. If you are writing a custom derived hook, replicate the pattern shown above using `useNode` and `instanceof NodeReference`.
 </Note>
 
 See also: [`useNode`](/api/hooks-core#usenode), [`/api/hooks-core`](/api/hooks-core), [`/guide/hooks`](/guide/hooks), [`/guide/reactivity`](/guide/reactivity)

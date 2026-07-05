@@ -1,7 +1,7 @@
 ---
-title: "Sprite Filters and Color Types in Fraxel"
+title: "Fraxel Sprite Filters: Visual Effects & Color Types"
 sidebarTitle: "Filters"
-description: "Apply visual effects to sprites with filter props — brightness, grayscale, modulate (tint), contrast, saturate, hueRotate, invert, and opacity — all reactive."
+description: "Apply visual effects to Fraxel sprites with eight reactive filter props: brightness, grayscale, modulate, contrast, saturate, hueRotate, invert, opacity."
 ---
 
 Fraxel's `<sprite>` node exposes eight visual filter props that map directly onto the browser's Canvas 2D rendering pipeline. Most filters write to `ctx.filter` as a CSS-filter string (e.g. `brightness(1.2) grayscale(0.5)`) before each draw call; the `modulate` tint uses `globalCompositeOperation: 'multiply'` instead, blending a filled rectangle over the sprite in a separate pass. Because every filter prop accepts a [reactive value](/guide/reactivity) — a plain number, a signal getter, or a computed function — filters update automatically frame-by-frame whenever their source signal changes, with no manual invalidation required.
@@ -20,10 +20,10 @@ function Hero() {
     <sprite
       textureId={TEX}
       brightness={1.2}          // 0 = black, 1 = base, 2 = white
-      grayscale={0}             // 0 = full color, 1 = grayscale
+      grayscale={0}             // 0 = full color, 1 = fully grayscale
       modulate={[1, 0.5, 0, 1]} // RGBA tint — orange
-      contrast={1.5}            // 0 = flat, 1 = base, 2 = double
-      saturate={0.8}            // 0 = desaturated, 1 = base
+      contrast={1.5}            // 0 = no contrast, 1 = base, 2 = double
+      saturate={0.8}            // 0 = desaturated, 1 = base, 2 = double
       hueRotate={90}            // degrees
       invert={0}                // 0 = normal, 1 = inverted
       opacity={1}               // 0 = transparent, 1 = opaque

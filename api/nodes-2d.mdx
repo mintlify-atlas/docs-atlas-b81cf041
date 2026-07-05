@@ -1,7 +1,7 @@
 ---
-title: "2D Node Reference: Spatial and Visual Nodes"
+title: "Fraxel 2D Node API: Sprite, Collider, Camera & More"
 sidebarTitle: "2D Nodes"
-description: "API reference for spatial and visual Fraxel nodes: transform, sprite, rectangle, text, collider, ray-cast, clickable, rigid-body, and camera — with all props, events, and methods."
+description: "Fraxel 2D node API reference: sprite, rectangle, text, collider, ray-cast, clickable, rigid-body, and camera — props, events, and methods."
 ---
 
 2D nodes are the visual and spatial building blocks of a Fraxel scene. Every 2D node extends `Node2D`, which adds a `position` property (`Vector2`) and both local and global position helpers (`position` for local space, `globalPosition` for world space). They compose hierarchically — translating a parent node moves all of its children with it. For a conceptual overview see the [Nodes guide](/guide/nodes).
@@ -39,7 +39,7 @@ All 2D nodes inherit these shared props and properties from `Node2D` (which itse
 | Property | Type | Description |
 |---|---|---|
 | `position` | `Vector2` | Local position. Mutable. |
-| `globalPosition` | `Vector2` | World-space position (read-only getter; settable via computed inverse). |
+| `globalPosition` | `Vector2` | World-space position. Readable and settable — the setter computes the required local offset. |
 | `parent` | `Node \| undefined` | The parent node, if any. |
 | `children` | `Node[]` | Direct child nodes. |
 | `isStarted` | `boolean` | `true` once the node has been started. |
@@ -60,7 +60,7 @@ All 2D nodes inherit these shared props and properties from `Node2D` (which itse
 |---|---|---|
 | `addChild` | `(...nodes: Node[]) => void` | Adds child nodes; starts them immediately if the parent is already started. |
 | `removeChild` | `(node: Node) => void` | Removes a direct child. |
-| `child` | `({ path, type }) => NodeInstances[T]` | Finds a descendant by id path and asserts type. Throws if not found. |
+| `child` | `({ path: (string \| symbol)[], type: T }) => NodeInstances[T]` | Finds a descendant by id path and asserts type. Throws if not found. |
 | `destroy` | `() => void` | Destroys the node and all its children, emitting `destroyed`. |
 | `cleanEvents` | `() => void` | Removes all event listeners. Called automatically on destroy. |
 
@@ -616,7 +616,7 @@ function FallingRock() {
   const rb = useNode(PrimaryNode.RigidBody)
 
   useMount(() => {
-    rb.node.physicsBody.applyImpulse({ x: 50, y: -200 })
+    rb.node.physicsBody.applyImpulse(new Vector2(50, -200))
   })
 
   return (
@@ -665,9 +665,9 @@ function FallingRock() {
 
 | Method | Signature | Description |
 |---|---|---|
-| `applyForce` | `(force: VectorLike) => void` | Applies a continuous force each frame (acceleration-based). |
-| `applyImpulse` | `(impulse: VectorLike) => void` | Applies an instant velocity change. |
-| `setVelocity` | `(velocity: VectorLike) => void` | Directly sets the body's velocity vector. |
+| `applyForce` | `(force: Vector2) => void` | Applies a continuous force each frame (acceleration-based). |
+| `applyImpulse` | `(impulse: Vector2) => void` | Applies an instant velocity change. |
+| `setVelocity` | `(velocity: Vector2) => void` | Directly sets the body's velocity vector. |
 
 <Warning>
   `<rigid-body>` must be a **sibling** of `<collider>` inside the same parent node. Nesting it as a child of the collider will not work.

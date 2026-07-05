@@ -1,7 +1,7 @@
 ---
-title: "Core Hooks API Reference — fraxel/hooks"
+title: "Fraxel Core Hooks Complete API Reference — fraxel/hooks"
 sidebarTitle: "Core Hooks"
-description: "Complete reference for Fraxel's native hooks: useSignal, useComputed, useEffect, useNode, useEvent, useMount, useSpawn, useGame, createContext, useTrigger, useRef, useChild, useScript."
+description: "Full API reference for Fraxel's core hooks: reactive state, lifecycle, node references, events, game controls, context, pub/sub, and script access."
 ---
 
 All core hooks are imported from `fraxel/hooks` and called inside component functions. They form the foundation of Fraxel's reactivity and lifecycle system — `useSignal` and `useComputed` provide reactive state, `useEffect` and `useMount` manage lifecycle, and the remaining hooks wire together nodes, events, game controls, and cross-component communication. Every hook must be called at the top level of a component function, never inside conditionals or loops.
@@ -10,13 +10,13 @@ All core hooks are imported from `fraxel/hooks` and called inside component func
 
 | Hook | Signature | Description |
 |------|-----------|-------------|
-| `useSignal` | `useSignal<T>(initial: T): [SignalGetter<T>, SignalSetter<T>]` | Creates a reactive signal with an initial value |
+| `useSignal` | `useSignal<T>(initialValue: T): [SignalGetter<T>, SignalSetter<T>]` | Creates a reactive signal with an initial value |
 | `useComputed` | `useComputed<T>(fn: () => T): SignalGetter<T>` | Creates a derived signal that recomputes when dependencies change |
 | `useEffect` | `useEffect(fn: () => void \| (() => void)): void` | Runs an effect on mount and whenever tracked signals change |
 | `useNode` | `useNode<T extends PrimaryNode>(type: T): NodeReference<T>` | Creates a typed reference to pass as a JSX `ref` prop |
 | `useEvent` | `useEvent<N, K>(node: NodeReference<N>, event: K, listener): void` | Subscribes to a node event with automatic cleanup on destroy |
 | `useMount` | `useMount(fn: () => void \| (() => void)): void` | Runs once on mount; returned function is called on destroy |
-| `useSpawn` | `useSpawn<T>(node: NodeReference<T>): SpawnFn` | Returns a function to dynamically add children to a node |
+| `useSpawn` | `useSpawn<T>(node: NodeReference<T>): (jsx: Fraxel.Node) => void` | Returns a function to dynamically add children to a node |
 | `useGame` | `useGame(): GameControls` | Returns game-level controls for play, pause, and scene management |
 | `createContext` | `createContext<T>(defaultValue: T): ContextCreated<T>` | Creates a context with a default value and a `Provider` component |
 | `useContext` | `useContext<T>(context: ContextCreated<T>): T` | Retrieves the current value of a context |
@@ -24,7 +24,7 @@ All core hooks are imported from `fraxel/hooks` and called inside component func
 | `useTrigger` | `useTrigger<T>(trigger: Trigger<T>, fn: Fun<T>): void` | Subscribes to a `Trigger` with auto-cleanup on destroy |
 | `useRef` | `useRef<T>(value: T): Reference<T>` | Creates a mutable reference that persists across renders |
 | `useChild` | `useChild<T>(path: (string \| symbol)[], type: T): NodeReference<T>` | Retrieves a child node reference by path |
-| `useScript` | `useScript<T extends FraxelScript>(ref: NodeReference): SignalGetter<T \| undefined>` | Retrieves the script instance attached to a node |
+| `useScript` | `useScript<T extends FraxelScript<PrimaryNode>>(node: NodeReference<PrimaryNode>): SignalGetter<T \| undefined>` | Retrieves the script instance attached to a node |
 
 ---
 

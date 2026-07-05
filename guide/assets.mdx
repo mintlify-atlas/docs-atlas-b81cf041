@@ -1,14 +1,14 @@
 ---
-title: "Asset Pipeline: Loading Textures and Sounds"
+title: "Fraxel Asset Pipeline: Textures, Sounds & Batching"
 sidebarTitle: "Assets"
-description: "Load textures and sounds individually or in parallel batches with loadTexture, loadSound, loadBatch, and loadBatchAsset — including progress tracking and memory management."
+description: "Load textures and sounds in Fraxel with loadTexture, loadSound, loadBatch, and loadBatchAsset. Covers parallel batching, progress callbacks, and unloading."
 ---
 
-Fraxel's asset pipeline is built around a **symbol-based ID system**: every loaded asset is identified by a unique `symbol` returned at load time. This means you never pass raw URLs into nodes — you pass the stable `symbol` your loader gave you. The pipeline automatically deduplicates requests, so calling `loadTexture` twice with the same URL returns the same symbol and reuses the already-decoded data. All loaders are fully async and integrate naturally with top-level `await` in ES modules or inside any async function.
+Fraxel's asset pipeline is built around a **symbol-based ID system**: every loaded asset is identified by a unique `symbol` returned at load time. This means you never pass raw URLs into nodes — you pass the stable `symbol` your loader gave you. All loaders are fully async and integrate naturally with top-level `await` in ES modules or inside any async function.
 
 ## Loading Textures
 
-`loadTexture(url)` loads an image from a URL, stores it in the internal texture registry, and returns a `symbol` ID. Pass that symbol to any `<sprite>` via its `textureId` prop.
+`loadTexture(url)` loads an image from a URL, stores it in the internal texture registry, and returns a `Promise<symbol>` ID. Pass that symbol to any `<sprite>` via its `textureId` prop.
 
 ```tsx
 import { loadTexture } from 'fraxel/assets'
@@ -24,12 +24,12 @@ function Player() {
 Internally, `loadTexture` creates an `HTMLImageElement`, waits for its `load` event, then wraps it in a `Texture` instance stored in a `Map<symbol, Texture>`. On the next call with the same URL, the map is scanned and the existing symbol is returned immediately — no network round-trip.
 
 <Note>
-  Duplicate URLs are deduplicated automatically. If two modules both call `loadTexture('/assets/player.png')`, they receive the same `symbol` and share the same underlying `HTMLImageElement`.
+  Texture URLs are deduplicated automatically. If two modules both call `loadTexture('/assets/player.png')`, they receive the same `symbol` and share the same underlying `HTMLImageElement`. Note that `loadSound` does **not** deduplicate — each call returns a new `symbol` and issues a fresh network request.
 </Note>
 
 ## Loading Sounds
 
-`loadSound(url)` fetches an audio file, decodes it through the Web Audio `AudioContext`, and returns a `symbol` ID. Decoded `AudioBuffer` objects are stored in a module-level `Map<symbol, AudioBuffer>` and can be played back through the `<audio-player>` node.
+`loadSound(url)` fetches an audio file, decodes it through the Web Audio `AudioContext`, and returns a `Promise<symbol>` ID. The decoded `AudioBuffer` is stored in a module-level `Map<symbol, AudioBuffer>` and can be played back through the `<audio-player>` node.
 
 ```tsx
 import { loadSound } from 'fraxel/assets'
@@ -69,7 +69,7 @@ Results are returned in the same order as the input loaders, so you can destruct
 | Function | Signature | Description |
 |---|---|---|
 | `loadTexture` | `(url: string) => Promise<symbol>` | Loads an image; returns a deduplicated symbol ID |
-| `loadSound` | `(url: string) => Promise<symbol>` | Loads and decodes an audio buffer; returns a symbol ID |
+| `loadSound` | `(url: string) => Promise<symbol>` | Loads and decodes an audio buffer; returns a new symbol ID each call |
 | `loadBatch` | `(loaders: (() => Promise<T>)[], options?: LoaderOptions) => Promise<T[]>` | Loads multiple assets in parallel with progress tracking |
 | `loadBatchAsset` | `(type: AssetType, urls: string[], options?: LoaderOptions) => Promise<symbol[]>` | Typed variant for loading multiple same-type assets |
 | `unloadTexture` | `(id: symbol) => void` | Removes a texture from memory |
@@ -126,7 +126,7 @@ unloadTexture(ENEMY_TEX)
 unloadSound(SHOOT_SFX)
 ```
 
-Internally, both functions simply call `Map.delete(id)` on the respective registry, allowing the garbage collector to reclaim the underlying `HTMLImageElement` or `AudioBuffer`.
+Internally, both functions call `Map.delete(id)` on the respective registry, allowing the garbage collector to reclaim the underlying `HTMLImageElement` or `AudioBuffer`.
 
 ## Usage Patterns
 

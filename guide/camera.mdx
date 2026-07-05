@@ -1,5 +1,5 @@
 ---
-title: "Camera: Viewport Control and Target Following"
+title: "Camera Node: Viewport Control and Target Following"
 sidebarTitle: "Camera"
 description: "Control the game viewport with the camera node — set position and zoom, follow a moving target, and clamp to world bounds for side-scrollers."
 ---
@@ -82,11 +82,11 @@ After all children are drawn the canvas state is restored with `ctx.restore()`, 
 
 ## Scrolling World Example
 
-The following side-scroller follows the player and clamps the camera so it never scrolls past the left edge of the level:
+The following side-scroller follows the player but switches to a fixed position when the player is too close to the left edge of the level:
 
 ```tsx
 import { useNode, useMount, useEvent } from 'fraxel/hooks'
-import { PrimaryNode } from 'fraxel'
+import { PrimaryNode, Vector2 } from 'fraxel'
 
 function SideScroller() {
   const camera = useNode(PrimaryNode.Camera)
@@ -97,10 +97,13 @@ function SideScroller() {
   })
 
   useEvent(player, 'updated', () => {
-    // Clamp camera x so the left edge of the level is never scrolled past
+    // When the player is near the left edge, stop following and lock the camera
     const pos = player.node.globalPosition
     if (pos.x < 96) {
-      camera.node.position.x = 96
+      camera.node.follow(undefined)
+      camera.node.position = new Vector2(96, camera.node.position.y)
+    } else {
+      camera.node.follow(player.node)
     }
   })
 
@@ -113,6 +116,6 @@ function SideScroller() {
 }
 ```
 
-The `useEvent` listener fires every frame (the `'updated'` event), reads the player's world position, and overrides the camera's `x` when the player is too close to the left boundary. Because `follow()` runs after `position` changes in the draw step, the clamp takes effect immediately.
+The `useEvent` listener fires every frame (the `'updated'` event) and reads the player's world position. When the player is within 96 px of the left edge, `follow(undefined)` disengages target tracking and the camera's own `position` is set directly. Once the player moves further right, `follow(player.node)` re-engages.
 
 For movement and physics that drive the player node, see [Physics](/guide/physics). For the hooks used here, see [API: Hooks (Core)](/api/hooks-core).

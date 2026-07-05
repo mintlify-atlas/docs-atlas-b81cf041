@@ -1,7 +1,7 @@
 ---
-title: "Animation & Tweening API — fraxel/animation"
+title: "Animation and Tweening API Reference - fraxel/animation"
 sidebarTitle: "Animation & Tweening"
-description: "Complete API reference for fraxel/animation: tween(), tweenValue(), sequence(), parallel(), animationFromSheet(), keyframesFromSheet(), and all 12 easing functions."
+description: "API reference for fraxel/animation: tween(), tweenValue(), sequence(), parallel(), animationFromSheet(), keyframesFromSheet(), and 12 easing functions."
 ---
 
 All animation and tweening utilities are imported from `fraxel/animation`. The module covers numeric property tweening, composable tween sequences, sprite-sheet keyframe generation, and a full library of easing functions. For a conceptual overview and practical recipes, see the [Animation guide](/guide/animation).
@@ -88,9 +88,9 @@ function DropIn() {
   useMount(() => {
     tween({
       target: sprite.node,
-      prop: 'positionY',
-      from: -50,
-      to: 50,
+      prop: 'opacity',
+      from: 0,
+      to: 1,
       duration: 0.8,
       easing: easeOutBounce,
     })

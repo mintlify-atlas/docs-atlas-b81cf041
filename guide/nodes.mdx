@@ -25,7 +25,7 @@ Every game object in Fraxel is built from **nodes** — JSX elements that map di
 | `RigidBody`       | `<rigid-body>`       | Adds physics simulation                            |
 
 <Note>
-  To get a typed reference to a node at runtime, pass a `PrimaryNode` enum value to `useNode()`. For example: `useNode(PrimaryNode.Sprite)`, `useNode(PrimaryNode.Collider)`, `useNode(PrimaryNode.Timer)`. The full enum is `PrimaryNode.Group | Transform | Sprite | AnimationPlayer | Collider | RayCast | Clickable | Timer | Rectangle | Text | AudioPlayer | Camera | RigidBody`.
+  To get a typed reference to a node at runtime, pass a `PrimaryNode` enum value to `useNode()`. For example: `useNode(PrimaryNode.Sprite)`, `useNode(PrimaryNode.Collider)`, `useNode(PrimaryNode.Timer)`. Every built-in node type has a corresponding `PrimaryNode` variant: `Group`, `Transform`, `Sprite`, `AnimationPlayer`, `Collider`, `RayCast`, `Clickable`, `Timer`, `Rectangle`, `Text`, `AudioPlayer`, `Camera`, and `RigidBody`.
 </Note>
 
 ## Common Node Props
@@ -88,7 +88,7 @@ A `Group` is a logical container without spatial positioning. Unlike `<transform
 </group>
 ```
 
-`<group>` is used internally by the [`<List>`](#list-component) component as an anchor for keyed reconciliation.
+`<group>` is used internally by the [`<List>`](#the-list-component) component as an anchor for keyed reconciliation.
 
 **Props**
 
@@ -162,7 +162,7 @@ function Button() {
     <sprite ref={sprite} textureId={BTN_TEXTURE}>
       <clickable
         size={[64, 32]}
-        onClick={() => console.log('clicked')}
+        onClick={(pos) => console.log('clicked at', pos)}
         onMouseEnter={() => console.log('hover in')}
         onMouseExit={() => console.log('hover out')}
       />
@@ -173,19 +173,19 @@ function Button() {
 
 **Props**
 
-| Prop           | Type                | Default | Description                                                              |
-| -------------- | ------------------- | ------- | ------------------------------------------------------------------------ |
-| `size`         | `VectorLike`        | —       | **Required.** Width and height of the clickable hit area                 |
-| `disabled`     | `boolean`           | `false` | Disables all pointer interactions when `true`                            |
-| `onClick`      | `() => void`        | —       | Fires once when the pointer clicks inside the area                       |
-| `onMouseEnter` | `() => void`        | —       | Fires once when the pointer enters the area                              |
-| `onMouseExit`  | `() => void`        | —       | Fires once when the pointer leaves the area                              |
+| Prop           | Type                              | Default | Description                                                              |
+| -------------- | --------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `size`         | `VectorLike`                      | —       | **Required.** Width and height of the clickable hit area                 |
+| `disabled`     | `boolean`                         | `false` | Disables all pointer interactions when `true`                            |
+| `onClick`      | `(pos: Vector2) => void`          | —       | Fires once when the pointer clicks inside the area; receives local position |
+| `onMouseEnter` | `() => void`                      | —       | Fires once when the pointer enters the area                              |
+| `onMouseExit`  | `() => void`                      | —       | Fires once when the pointer leaves the area                              |
 
 **Events** (for `useEvent`)
 
 | Event Name      | Callback Signature            | Description                                                    |
 | --------------- | ----------------------------- | -------------------------------------------------------------- |
-| `clicked`       | `() => void`                  | Pointer clicked inside the area                                |
+| `clicked`       | `(pos: Vector2) => void`      | Pointer clicked inside the area; receives local position       |
 | `mouseEntered`  | `() => void`                  | Pointer entered the area                                       |
 | `mouseExited`   | `() => void`                  | Pointer left the area                                          |
 | `mouseOver`     | `(pos: Vector2) => void`      | Fires every frame while the pointer is inside; `pos` is local  |
@@ -552,10 +552,9 @@ function GameScene() {
 
 **Methods** (on `camera.node`)
 
-| Method              | Signature                             | Description                                       |
-| ------------------- | ------------------------------------- | ------------------------------------------------- |
-| `follow(target)`    | `(target: Node2D) => void`            | Track a node every frame                          |
-| `follow(undefined)` | `(target: undefined) => void`         | Stop following                                    |
+| Method           | Signature                                  | Description                                       |
+| ---------------- | ------------------------------------------ | ------------------------------------------------- |
+| `follow(target)` | `(target: Node2D \| undefined) => void`    | Track a node every frame, or pass `undefined` to stop following |
 
 </Accordion>
 

@@ -1,5 +1,5 @@
 ---
-title: "Sprite Animation and Tweening in Fraxel"
+title: "Fraxel Animation: Sprite Sheets, Tweening, and Easing"
 sidebarTitle: "Animation"
 description: "Animate sprites with frame-based AnimationPlayer, generate keyframes from sprite sheets, and interpolate properties with tween() and 12 easing functions."
 ---
@@ -34,7 +34,7 @@ const combined = multiKF([frame1, frame2, frame3])
 | Parameter   | Type                  | Description                                                                                      |
 | ----------- | --------------------- | ------------------------------------------------------------------------------------------------ |
 | `sprite`    | `Sprite`              | The `Sprite` instance to animate                                                                 |
-| `textureId` | `symbol \| null`      | Texture symbol from `loadTexture()`. Pass `null` to keep the sprite's current texture unchanged  |
+| `textureId` | `symbol \| null \| undefined` | Texture symbol from `loadTexture()`. Pass `null` to keep the sprite's current texture unchanged  |
 | `columns`   | `number`              | Number of columns in the sheet grid. Defaults to `1`                                             |
 | `rows`      | `number`              | Number of rows in the sheet grid. Defaults to `1`                                                |
 | `range`     | `[number, number]`    | Optional `[from, to]` tuple (0-indexed, inclusive) to select a subset of frames                  |
@@ -147,7 +147,7 @@ function Character() {
 Pass a `SignalGetter<string>` to `currentAnim` to switch animations automatically whenever the signal changes:
 
 ```tsx
-import { useComputed } from 'fraxel/hooks'
+import { useComputed, useSignal } from 'fraxel/hooks'
 
 function Character() {
   const sprite   = useNode(PrimaryNode.Sprite)

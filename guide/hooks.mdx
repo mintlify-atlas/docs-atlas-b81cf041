@@ -460,7 +460,7 @@ Derived hooks are composed from native hooks to provide domain-specific abstract
 | `useCondition(node, on, off)`     | Reactive boolean toggled by two opposing events on a node         |
 | `useMatch(signal, record)`        | Maps a signal value to a record (like a `switch` expression)      |
 | `useWhen(signal, trueVal, falseVal)` | Ternary computed value based on a boolean signal               |
-| `useClickable(ref?)`              | Clickable node reference with a reactive `hovered` state          |
+| `useClickable(ref?)`              | Clickable node reference with reactive `hovered` and `position` state |
 | `useTimer(ref?)`                  | Timer node with reactive `time`, `progress`, and controls         |
 | `useRayCast(ref?)`                | RayCast node with reactive `detected` state and collider          |
 | `useCollider(ref?)`               | Collider node with reactive `colliding` state and `other`         |
@@ -492,13 +492,13 @@ function EnemyDetector() {
 
 ### useClickable
 
-Returns a Clickable node reference and a reactive `hovered` boolean:
+Returns a Clickable node reference, a reactive `hovered` boolean, and a reactive `position` signal tracking the pointer's local coordinates:
 
 ```tsx
 import { useClickable, useComputed } from 'fraxel/hooks'
 
 function Button() {
-  const { ref, hovered } = useClickable()
+  const { ref, hovered, position } = useClickable()
   const brightness = useComputed(() => hovered() ? 1.1 : 1)
 
   return (
@@ -508,6 +508,10 @@ function Button() {
   )
 }
 ```
+
+- `ref`: `NodeReference<PrimaryNode.Clickable>` — the node reference
+- `hovered`: `SignalGetter<boolean>` — `true` while the pointer is inside the area
+- `position`: `SignalGetter<Vector2>` — current pointer position in local space, updated every frame while hovering
 
 ### useTimer
 
@@ -563,7 +567,6 @@ import { shapes } from 'fraxel'
 
 function Player() {
   const { ref, colliding, other } = useCollider()
-  const tag = useComputed(() => other()?.node.tag ?? 'none')
 
   return (
     <collider
@@ -652,7 +655,7 @@ function Character() {
 Creates a computed value that switches between two values based on a boolean signal:
 
 ```tsx
-import { useCondition, useWhen } from 'fraxel/hooks'
+import { useCondition, useWhen, useNode } from 'fraxel/hooks'
 import { PrimaryNode } from 'fraxel'
 
 function HoverButton() {

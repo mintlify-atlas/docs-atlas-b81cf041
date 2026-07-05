@@ -18,7 +18,7 @@ Utility nodes handle time, audio, animation playback, and logical grouping. Unli
 
 `Group` is a lightweight logical container. It organises child nodes in the hierarchy without contributing any spatial offset. Unlike `<transform>`, it does **not** translate its children — use it purely for tree structure, batch-destruction, shared `deltaIncrease`, or script attachment.
 
-`<List>` uses `Group` internally as an anchor for keyed reconciliation when rendering arrays of nodes.
+`<List>` uses `Transform` internally as an anchor for keyed reconciliation when rendering arrays of nodes.
 
 ```tsx
 import { useNode, useMount } from 'fraxel/hooks'
@@ -442,21 +442,32 @@ createRoot(document.getElementById('app')!).render(
   The `name` of the `<Scene>` to load on startup.
 </ParamField>
 
-<ParamField path="scale" type="number">
-  CSS scale factor applied to the canvas element. Useful for pixel-art games. Defaults to `1`.
+<ParamField path="testOptions" type="Partial<TestOptions>">
+  Development-only options for visualising colliders, ray-casts, and clickable areas. See `TestOptions` in `game-config.ts`.
+</ParamField>
+
+<ParamField path="theme" type="Theme">
+  Global theme applied to all `<text>` nodes. Overrides `TextStyle.DEFAULT`.
+</ParamField>
+
+<ParamField path="inputOptions" type="InputOptions">
+  Options forwarded to the input system (e.g. custom pointer event handling).
 </ParamField>
 
 </Accordion>
 
 <Accordion title="<Scene>">
 
-Declares a named scene. Each `<Scene>` maps a string name to a component function. Scenes are rendered inside `<Game>` and can be switched at runtime.
+Declares a named scene. Each `<Scene>` maps a string name to a component function. Scenes are rendered inside `<Game>` and can be switched at runtime. The `component` prop supports both direct component references and dynamic imports for code splitting.
 
 ```tsx
 import { Scene } from 'fraxel/jsx'
 
+// Direct reference
 <Scene name="gameplay" component={GameplayScene} />
-<Scene name="menu" component={MenuScene} />
+
+// Lazy import (code splitting)
+<Scene name="menu" component={() => import('./scenes/menu.js')} />
 ```
 
 ### Props
@@ -465,8 +476,8 @@ import { Scene } from 'fraxel/jsx'
   Unique name for this scene. Referenced by `defaultScene` on `<Game>` and by the scene-switching API.
 </ParamField>
 
-<ParamField path="component" type="() => JSX.Element" required>
-  The scene root component function. Called when the scene becomes active.
+<ParamField path="component" type="(() => Promise<Component | { default: Component }>) | Component" required>
+  The scene root component function, or a dynamic import that resolves to one. Called when the scene becomes active. Use a dynamic import (`() => import('./scene.js')`) for lazy loading.
 </ParamField>
 
 </Accordion>
@@ -475,7 +486,7 @@ import { Scene } from 'fraxel/jsx'
 
 Renders a reactive array of nodes with keyed reconciliation. When the signal changes, `<List>` adds, removes, and reorders child nodes efficiently — only mutating what has changed.
 
-`<List>` uses `<group>` internally as an anchor node for the rendered items.
+`<List>` uses a hidden `<transform>` node internally as an anchor for reconciliation.
 
 ```tsx
 import { List } from 'fraxel/jsx'
@@ -488,7 +499,7 @@ function EnemyList() {
     <List
       array={enemies}
       itemKey={(enemy) => enemy.id}
-      empty={() => <NoEnemiesLabel />}
+      empty={<NoEnemiesLabel />}
     >
       {(enemy) => (
         <EnemyNode key={enemy.id} position={enemy.position} />
@@ -504,16 +515,16 @@ function EnemyList() {
   A reactive array signal. `<List>` subscribes to this signal and reconciles the rendered output whenever the array changes.
 </ParamField>
 
-<ParamField path="children" type="(item: T) => JSX.Element" required>
-  Render function called for each item in the array. Receives the item value and must return a single JSX node.
+<ParamField path="children" type="(item: T, index: number, arr: T[]) => JSX.Element" required>
+  Render function called for each item in the array. Receives the item value, its index, and the full array. Must return a single JSX node.
 </ParamField>
 
-<ParamField path="itemKey" type="(item: T) => string | number | symbol">
+<ParamField path="itemKey" type="(item: T, index: number, arr: T[]) => string | symbol">
   Key extractor for stable reconciliation. When provided, `<List>` uses the key to match old and new items, avoiding unnecessary node recreation. Strongly recommended for mutable arrays.
 </ParamField>
 
-<ParamField path="empty" type="() => JSX.Element">
-  Optional component to render when the array is empty.
+<ParamField path="empty" type="JSX.Element">
+  Optional node to render when the array is empty.
 </ParamField>
 
 </Accordion>

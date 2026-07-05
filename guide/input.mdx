@@ -1,5 +1,5 @@
 ---
-title: "Input System: Pointer and Keyboard Events"
+title: "Fraxel Input: Pointer Events and Keyboard Controls"
 sidebarTitle: "Input"
 description: "Track pointer position, detect mouse clicks with the clickable node, and read keyboard state with isKeyPressed, getKeyAxis, and input event subscriptions."
 ---
@@ -17,13 +17,13 @@ Fraxel provides a unified input system that handles both pointer (mouse / touch)
 
 ### Pointer Events
 
-Subscribe to pointer events using `input.on()` (or via `useEvent` in a component). All pointer events pass the current game-coordinate `Vector2` to their callbacks.
+Subscribe to pointer events via the named event properties on the `Input` object. All pointer events pass the current game-coordinate `Vector2` to their callbacks.
 
-| Event name       | Callback signature           | Description                                  |
-| ---------------- | ---------------------------- | -------------------------------------------- |
-| `pointerPress`   | `(position: Vector2) => void` | Fires when the pointer is pressed            |
-| `pointerUnpress` | `(position: Vector2) => void` | Fires when the pointer is released           |
-| `pointerMove`    | `(position: Vector2) => void` | Fires whenever the pointer moves             |
+| Property on `input`       | Callback signature            | Description                        |
+| ------------------------- | ----------------------------- | ---------------------------------- |
+| `pointerPressed`          | `(position: Vector2) => void` | Fires when the pointer is pressed  |
+| `pointerUnpressed`        | `(position: Vector2) => void` | Fires when the pointer is released |
+| `pointerMoved`            | `(position: Vector2) => void` | Fires whenever the pointer moves   |
 
 ```ts
 import { Game } from 'fraxel'

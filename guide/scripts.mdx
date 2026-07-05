@@ -65,8 +65,7 @@ Each render of the component creates a new script instance. Scripts are not shar
 Use the `useScript` hook to retrieve the script from a node reference. It returns a `SignalGetter<T>` — call it to get the current script instance.
 
 ```tsx
-import { useNode, useMount } from 'fraxel/hooks'
-import { useScript } from 'fraxel/hooks'
+import { useNode, useMount, useScript } from 'fraxel/hooks'
 import { PrimaryNode } from 'fraxel'
 
 function HUD() {
